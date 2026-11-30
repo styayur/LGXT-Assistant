@@ -38,7 +38,6 @@ Authoritative CI entrypoints:
 - `.github/workflows/android-apk.yml` — Android APK
 - `.github/workflows/android-release-acceptance.yml` — Android signed artifact acceptance
 - `.github/workflows/android-security.yml` — Android dependency gate
-- `.github/workflows/codeforge-regression.yml` — CodeForge regression
 - `.github/workflows/finalize-release.yml` — Finalize verified Windows release
 - `.github/workflows/security.yml` — Security
 - `.github/workflows/tests.yml` — Verify
@@ -53,3 +52,7 @@ Platform-specific, real-device, signing, paid-provider and Windows-native tests 
 - Do not force-push, bypass rulesets, overwrite existing releases/tags/signatures or delete audit evidence.
 - Major dependency and public-contract changes require compatibility evidence and an explicit maintainer decision.
 - Use current required GitHub checks and normal squash merges. Retired Evidence Gate, R3/R4 and AI Review approvals are not required. Verify the actual merged PR state and release assets.
+
+## Retired CodeForge integration
+
+CodeForge integration is retired across active repositories. Do not add CodeForge PR, main-branch or release checks, required statuses, or automation dependencies. Preserve native CI, tests, security checks, branch protection and release verification. Historical evidence and the CodeForge Engine product remain available.
