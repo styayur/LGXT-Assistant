@@ -21,7 +21,7 @@ GitHub Environment `android-beta-signing` has a custom deployment-branch policy 
 
 ## Build and publication sequence
 
-1. Review changes through a PR; required CI/security/CodeForge must pass and merge to `main`.
+1. Review changes through a PR; required CI/security must pass and merge to `main`.
 2. Dispatch `Android APK` from that exact `main` commit with `release_signing=true` and no reused candidate run. It builds the ordinary APK and isolated debug fixture separately.
 3. Only the signing job receives Environment credentials. It signs after Flet build using [Android apksigner](https://developer.android.com/tools/apksigner), then deletes its temporary keystore. Passwords enter via environment references, never command-line values. The application payload must remain byte-identical across signing.
 4. Fail closed on missing Secrets, wrong public pin, debug certificate/debuggable app, synthetic payload, incorrect package/version/SDK/ABI, ZIP integrity or checksum mismatch. SDK Build Tools are pinned to 36.0.0. Publish only the `lgxt-android-release-signed` artifact after the full run passes.
