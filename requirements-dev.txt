@@ -1,6 +1,6 @@
 pytest>=9.2.0
 
-flet==1.1.2
-flet-secure-storage==1.1.2
+flet==1.1.4
+flet-secure-storage==1.1.4
 
 oauthlib>=4.0.1,<5
