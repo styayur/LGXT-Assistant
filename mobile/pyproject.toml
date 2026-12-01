@@ -4,8 +4,8 @@ version = "3.3.2"
 description = "LGXT Assistant · 理工学堂助手（Android / Flet）"
 requires-python = ">=3.11"
 dependencies = [
-  "flet==1.1.2",
-  "flet-secure-storage==1.1.2",
+  "flet==1.1.4",
+  "flet-secure-storage==1.1.4",
   "oauthlib>=4.0.0,<5",
   "Pillow==13.0.0",
   "requests>=2.32.5,<2.33; python_version < '3.10'",
