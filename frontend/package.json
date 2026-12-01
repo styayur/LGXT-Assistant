@@ -12,16 +12,16 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
-    "@tiptap/core": "3.34.0",
-    "@tiptap/extension-image": "3.34.0",
-    "@tiptap/extension-table": "3.34.0",
-    "@tiptap/markdown": "3.34.0",
-    "@tiptap/pm": "3.34.0",
-    "@tiptap/react": "3.34.0",
-    "@tiptap/starter-kit": "3.34.0",
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-image": "3.35.1",
+    "@tiptap/extension-table": "3.35.1",
+    "@tiptap/markdown": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "highlight.js": "^11.11.1",
     "katex": "^0.19.1",
-    "lucide-react": "^1.73.0",
+    "lucide-react": "^1.82.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "prettier": "^3.10.1",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   },
   "overrides": {
     "katex": "$katex"
