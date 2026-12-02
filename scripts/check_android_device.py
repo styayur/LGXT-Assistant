@@ -228,6 +228,16 @@ def main():
     passed=['install','first launch']
     if args.fixture:
         wait_text('允许明文 HTTP');tap_text('允许并登录')
+        wait_text('1 门课程暂未加载，以下统计不完整，不能视为全部完成。')
+        wait_text('2 门课程 · 已加载作业 0/1 已完成')
+        wait_text('Fixture assignment')
+        screen('partial-course-native-fixture')
+        tap_text('重试 Fixture chemistry')
+        wait_text('2 门课程 · 已加载作业 0/2 已完成')
+        wait_text('Fixture chemistry assignment')
+        if nodes_containing(tree(), '重试 Fixture chemistry'):
+            raise AssertionError('Recovered course still has an incomplete marker')
+        screen('retried-course-native-fixture')
         wait_text('刷新作业状态');tap_text('课程');tap_text('Fixture physics')
         tap_text('查看题目');screen('question-native-fixture')
         tap_text('提交成绩');wait_text('确认提交成绩');tap_text('取消')
@@ -249,6 +259,8 @@ def main():
         tap_node(scroll_to('使用 AI 分析此题'));wait_text('视觉')
         screen('vision-rejected-native-fixture')
         passed+=['fixture-only explicit HTTP approval completes without a server login request',
+                 'a failed synthetic course retains successful work and shows incomplete coverage',
+                 'retrying only the failed course restores its missing assignments and totals',
                  'fixture course/assignment/question','submission cancel and confirm (no server)',
                  'note edit and save','unconfirmed vision rejected before provider request']
     else:

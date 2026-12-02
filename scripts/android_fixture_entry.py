@@ -35,7 +35,10 @@ class FixtureClient:
     insecure=True
     allow_insecure=False
     base_url='http://fixture.invalid/api'
-    def __init__(self):self.headers={};self.session=requests.Session()
+    def __init__(self):
+        self.headers = {}
+        self.session = requests.Session()
+        self.chemistry_attempts = 0
     def login(self,username,password):
         self.headers.clear()
         observed=credential_observation(username,password)
@@ -47,8 +50,21 @@ class FixtureClient:
     def logout(self):self.headers.clear()
     def get_user_info(self):
         return (True, {'name':'Synthetic user'}) if self.headers.get('Authorization')=='synthetic' else (False,'Invalid synthetic session')
-    def get_my_courses(self):return True,[{'courseId':1,'courseName':'Fixture physics'}]
-    def get_course_works(self,*args):return True,[{'workId':2,'workName':'Fixture assignment','tryTimes':3,'times':1,'grade':None}]
+    def get_my_courses(self):
+        return True, [
+            {'courseId': 1, 'courseName': 'Fixture physics'},
+            {'courseId': 4, 'courseName': 'Fixture chemistry'},
+        ]
+
+    def get_course_works(self, course_id):
+        if course_id == 4:
+            self.chemistry_attempts += 1
+            if self.chemistry_attempts == 1:
+                return False, 'Synthetic temporary course failure'
+            return True, [{'workId': 5, 'workName': 'Fixture chemistry assignment',
+                           'tryTimes': 3, 'times': 1, 'grade': None}]
+        return True, [{'workId': 2, 'workName': 'Fixture assignment',
+                       'tryTimes': 3, 'times': 1, 'grade': None}]
     def get_questions(self,*args):return True,[{'id':3,'name':'Fixture formula','imgurl':'fixture','answer':'synthetic'}]
     def fetch_image(self,*args):
         with Image.new('RGB',(240,100),'white') as image:
