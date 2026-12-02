@@ -1,6 +1,7 @@
 """LGXT transport: finite read retries, no automatic write replay."""
 import io
 from collections import OrderedDict
+from contextlib import suppress
 import ipaddress
 import os
 import secrets
@@ -153,10 +154,10 @@ class APIClient:
     def cancel(self):
         self._op += 1
         session = self.session
-        try:
+        # A racing request can already have closed this session. Logout must
+        # still replace it; a close failure is not an authentication result.
+        with suppress(Exception):
             session.close()
-        except Exception:
-            pass
         with self._lock:
             if session is self.session:
                 self._open_session()
