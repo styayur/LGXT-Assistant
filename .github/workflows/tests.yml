@@ -23,7 +23,22 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - run: python -m pip install -r mobile/requirements.txt flet-web==1.1.2 playwright pytest
+      - name: Install the renderer at the same Flet pin as the app
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, sys
+          text = pathlib.Path("mobile/requirements.txt").read_text(encoding="utf-8")
+          match = re.search(r"(?m)^flet==([^\s#]+)\s*$", text)
+          if not match:
+              sys.exit("mobile/requirements.txt does not pin flet==")
+          version = match.group(1)
+          subprocess.check_call([
+              sys.executable, "-m", "pip", "install",
+              "-r", "mobile/requirements.txt",
+              f"flet-web=={version}",
+              "playwright", "pytest",
+          ])
+          PY
       - run: python -m playwright install --with-deps chromium
       - name: Render actual Flet phone layouts with synthetic data
         run: |
