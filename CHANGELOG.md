@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Android 3.3.3 Beta candidate, not published: bound dashboard and course requests with a shared deadline, limited retries and a watchdog so an offline refresh cannot stay on the loading view.
+- Keep the encrypted session and last loaded courses when a refresh fails because of DNS, timeout or a server error. Return to login only for explicit logout or a confirmed authentication failure on login, userInfo or myCourses.
+- Isolate a failed course, retry it without discarding successful courses, and do not present incomplete coverage as all work complete. A valid empty assignment list stays distinct from a load failure.
+- Cancel the in-flight client on logout and ignore a stale dashboard commit after navigation or logout.
 - Restore Android login session handling to the v3.2.1 contract: keep the authenticated client, send the same form headers, and show the platform message.
 - Ask once before plaintext HTTP and remember that choice only. Do not save passwords or session tokens, rewrite the platform URL to HTTPS, or disable certificate validation.
 - Real-device login and OCR remain unverified.
