@@ -29,7 +29,7 @@ def patched_bytes(source, meta):
 def verify_selected_sdk(sdk, meta):
     from importlib.metadata import version
     from flet_cli.commands.flutter_base import BaseFlutterCommand
-    if version('flet-cli') != '1.1.2':
+    if version('flet-cli') != '1.1.4':
         raise ValueError('Refusing a different Flet SDK selector')
     from packaging.version import Version
     selector = SimpleNamespace(required_flutter_version=Version(meta['flutterVersion']))

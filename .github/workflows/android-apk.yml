@@ -85,7 +85,7 @@ jobs:
       - name: Install audited Flet toolchain
         run: |
           python -m pip install --upgrade pip
-          python -m pip install 'flet[cli]==1.1.2' 'oauthlib>=4.0.1,<5' pip-audit
+          python -m pip install 'flet[cli]==1.1.4' 'oauthlib>=4.0.1,<5' pip-audit
           python -m pip_audit -r mobile/requirements.txt
           # Match mobile/pyproject.toml and flet.version.flutter_version.
           python -c "import flet.version; assert flet.version.flutter_version == '3.47.9'"
@@ -317,11 +317,11 @@ jobs:
           cache: true
       - name: Verify exact Python Flet and Flutter toolchain
         run: |
-          python -m pip download --no-deps --index-url https://pypi.org/simple flet==1.1.2 -d build/android/input-source
-          echo '56a29f7d4103cff9da7925e967bac367318dfb69f91db2258befa9ddab0552ff  build/android/input-source/flet-1.1.2-py3-none-any.whl' | sha256sum --check
-          python -m pip install 'flet[cli]==1.1.2' 'oauthlib>=4.0.1,<5' pip-audit
+          python -m pip download --no-deps --index-url https://pypi.org/simple flet==1.1.4 -d build/android/input-source
+          echo '5b561830fe4170fca52868865f4f4206a0c57340ccdc1e5424bebcff5e7beca0  build/android/input-source/flet-1.1.4-py3-none-any.whl' | sha256sum --check
+          python -m pip install 'flet[cli]==1.1.4' 'oauthlib>=4.0.1,<5' pip-audit
           python -m pip_audit -r mobile/requirements.txt
-          python -c "import flet.version,importlib.metadata; assert importlib.metadata.version('flet')=='1.1.2'; assert flet.version.flutter_version=='3.47.9'"
+          python -c "import flet.version,importlib.metadata; assert importlib.metadata.version('flet')=='1.1.4'; assert flet.version.flutter_version=='3.47.9'"
           flutter --version --machine > build/android/input-source/flutter-version.json
           python - <<'PY'
           import json
@@ -375,7 +375,7 @@ jobs:
           flag=re.search(r'android:testOnly\([^)]*\)=\(type 0x12\)(0x[0-9a-fA-F]+)',manifest)
           assert flag and int(flag[1],16)!=0,'Missing compiled testOnly quarantine flag'
           cache=pathlib.Path(os.environ.get('PUB_CACHE',str(pathlib.Path.home()/'.pub-cache')))
-          files=list(cache.glob('hosted/pub.dev/flet-1.1.2/lib/src/controls/textfield.dart'))
+          files=list(cache.glob('hosted/pub.dev/flet-1.1.4/lib/src/controls/textfield.dart'))
           assert len(files)==1,'Missing exact resolved Dart TextField source'
           source=files[0].read_bytes()
           blob=hashlib.sha1(b'blob '+str(len(source)).encode()+b'\0'+source).hexdigest()
@@ -389,7 +389,7 @@ jobs:
           properties=pathlib.Path('build/android/input-project/build/flutter/android/local.properties').read_text().splitlines()
           sdk_properties=[line.split('=',1)[1] for line in properties if line.startswith('flutter.sdk=')]
           assert len(sdk_properties)==1 and pathlib.Path(sdk_properties[0]).resolve()==pathlib.Path(os.environ['FLUTTER_ROOT']).resolve()
-          identity={'fixtureOnly':True,'package':'io.github.styayur.lgxt_input_fidelity','apkSha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'sourceCommit':os.environ['GITHUB_SHA'],'flet':'1.1.2','flutter':'3.47.9','dartTextFieldGitBlob':blob,'flutterAutofillBackport':backport,'pubspecLockSha256':hashlib.sha256(lock.read_bytes()).hexdigest(),'materialUiVersion':packages['material_ui']['version'],'kotlinRepositoryPolicySha256':hashlib.sha256(pathlib.Path('packaging/android/kotlin-official-repository.init.gradle').read_bytes()).hexdigest()}
+          identity={'fixtureOnly':True,'package':'io.github.styayur.lgxt_input_fidelity','apkSha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'sourceCommit':os.environ['GITHUB_SHA'],'flet':'1.1.4','flutter':'3.47.9','dartTextFieldGitBlob':blob,'flutterAutofillBackport':backport,'pubspecLockSha256':hashlib.sha256(lock.read_bytes()).hexdigest(),'materialUiVersion':packages['material_ui']['version'],'kotlinRepositoryPolicySha256':hashlib.sha256(pathlib.Path('packaging/android/kotlin-official-repository.init.gradle').read_bytes()).hexdigest()}
           pathlib.Path('build/android/input-artifacts/identity.json').write_text(json.dumps(identity,indent=2))
           PY
           python scripts/build_input_test_ime.py
