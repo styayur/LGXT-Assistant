@@ -123,6 +123,21 @@ def main():
         screen('confirmation-failure')
         raise AssertionError('Import confirmation did not activate')
 
+    def confirm_backup_save():
+        # Do not seed or re-open Downloads while a Save picker still has focus.
+        # Retry only the same picker action and require the offline UI to return.
+        for _ in range(3):
+            tap_text('SAVE')
+            time.sleep(1)
+            root = tree()
+            if nodes_containing(root, '导入备份 / 恢复'):
+                return
+            if not nodes_containing(root, 'SAVE'):
+                wait_text('导入备份 / 恢复')
+                return
+        screen('backup-save-failure')
+        raise AssertionError('The synthetic backup Save picker did not return to the app')
+
     def cancel_http_consent():
         # Flutter can retain the modal input barrier briefly after semantics
         # appear. Retry only this negative action while the same dialog exists;
@@ -161,7 +176,7 @@ def main():
     def launch():shell('am','start','-W','-n',package+'/.MainActivity')
     if args.previous_beta_apk:
         if 'Success' not in adb('install',args.previous_beta_apk).decode():raise ValueError('Previous beta installation failed')
-        launch();wait_text('登录理工学堂');tap_node(scroll_to('离线打开本地资料'));tap_text('导出备份');tap_text('SAVE')
+        launch();wait_text('登录理工学堂');tap_node(scroll_to('离线打开本地资料'));tap_text('导出备份');confirm_backup_save()
         key='question.'+hashlib.sha256(json.dumps(['native-test','backup-test','1']).encode()).hexdigest()
         document={'schemaVersion':1,'courseId':'native-test','workId':'backup-test','questionId':'1',
                   'title':'Beta migration — synthetic','courseName':'Synthetic migration test',
@@ -248,7 +263,7 @@ def main():
         if args.backup_roundtrip:
             # Export through Android first so the picker indexes a real document.
             # Replace only that disposable emulator test file with synthetic notes.
-            tap_text('导出备份');tap_text('SAVE');wait_text('本地资料')
+            tap_text('导出备份');confirm_backup_save();wait_text('本地资料')
             key='question.'+hashlib.sha256(json.dumps(['native-test','backup-test','1']).encode()).hexdigest()
             document={'schemaVersion':1,'courseId':'native-test','workId':'backup-test','questionId':'1',
                       'title':'Native acceptance — synthetic','courseName':'Synthetic offline test',
@@ -284,7 +299,7 @@ def main():
         passed.append('note survives process termination')
         shell('input','keyevent','4');wait_text('本地资料')
         screen('back-native-fixture')
-        tap_text('导出备份');tap_text('SAVE');wait_text('本地资料')
+        tap_text('导出备份');confirm_backup_save();wait_text('本地资料')
         # Change the saved value after exporting, so import must actually
         # restore content rather than merely reopen an unchanged document.
         tap_text('打开本地笔记')
