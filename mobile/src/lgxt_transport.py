@@ -17,6 +17,7 @@ from requests.adapters import HTTPAdapter
 # Never rewrite that HTTP base to HTTPS, and never disable certificate validation.
 BASE_URL = os.environ.get('LGXT_API_BASE', 'http://lgxt.wutp.com.cn/api')
 TIMEOUT = (5, 10)
+DASHBOARD_DEADLINE_SECONDS = 20
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
 INSECURE_WARNING = 'HTTP 明文兼容：账号、密码、令牌和成绩可能被窃取或篡改。'
@@ -24,6 +25,35 @@ READ_ENDPOINTS = frozenset(('userInfo', 'myCourses', 'myCourseWorks', 'showQuest
 TRANSIENT = frozenset((429, 500, 502, 503, 504))
 HTTP_BLOCKED = '已阻止明文 HTTP。平台 HTTPS 尚未验证；请阅读风险并明确启用不安全兼容模式。'
 HTTPS_UPGRADE_BLOCKED = '已拒绝将 HTTP 升级为 HTTPS：平台安全传输未验证，未发起该请求。'
+TIMEOUT_MESSAGE = '网络错误：操作已超过时间上限，请重试'
+CANCELLED_MESSAGE = '已取消网络请求'
+SESSION_ENDPOINTS = frozenset(('login', 'userInfo', 'myCourses'))
+
+
+class Outcome(tuple):
+    """(ok, payload) plus a failure class that does not change existing unpacking."""
+
+    def __new__(cls, ok, payload, *, kind='ok', retryable=False, auth_invalid=False):
+        value = tuple.__new__(cls, (ok, payload))
+        value.kind = kind
+        value.retryable = retryable
+        value.auth_invalid = auth_invalid
+        return value
+
+
+class Deadline:
+    """Monotonic budget for one user operation, including retries and backoff."""
+
+    def __init__(self, seconds):
+        self.seconds = float(seconds)
+        self.started = time.monotonic()
+        self.end = self.started + max(0.0, self.seconds)
+
+    def remaining(self):
+        return self.end - time.monotonic()
+
+    def expired(self):
+        return self.remaining() <= 0
 
 
 def platform_message(result, fail_msg, secret=None):
@@ -96,25 +126,66 @@ class APIClient:
             'Accept-Language': 'zh-CN,zh;q=0.9',
             'Content-Type': 'application/x-www-form-urlencoded',
         }
-        self.session = requests.Session()
-        self.session.trust_env = False
-        adapter = HTTPAdapter(pool_connections=2, pool_maxsize=2, max_retries=0)
-        self.session.mount('http://', adapter)
-        self.session.mount('https://', adapter)
         self._lock = threading.RLock()
+        self._op = 0
+        self._open_session()
         self._cache = {}
         self._image_cache = OrderedDict()
         self.authentication_rejected = False
+        self.last_outcome = None
+
+    def _open_session(self):
+        session = requests.Session()
+        session.trust_env = False
+        adapter = HTTPAdapter(pool_connections=2, pool_maxsize=2, max_retries=0)
+        session.mount("http://", adapter)
+        session.mount("https://", adapter)
+        self.session = session
 
     def logout(self):
         with self._lock:
-            self.headers.pop('Authorization', None)
-            self.session.headers.pop('Authorization', None)
+            self.headers.pop("Authorization", None)
+            self.session.headers.pop("Authorization", None)
             self.session.cookies.clear()
             self._cache.clear()
             self._image_cache.clear()
 
-    def _delay(self, attempt, response=None):
+    def cancel(self):
+        self._op += 1
+        session = self.session
+        try:
+            session.close()
+        except Exception:
+            pass
+        with self._lock:
+            if session is self.session:
+                self._open_session()
+
+    def _outcome(self, ok, payload, *, kind="ok", retryable=False, auth_invalid=False):
+        if auth_invalid:
+            self.authentication_rejected = True
+        outcome = Outcome(ok, payload, kind=kind, retryable=retryable, auth_invalid=auth_invalid)
+        self.last_outcome = outcome
+        return outcome
+
+    def _proves_auth_invalid(self, endpoint, status=None, code=None):
+        if endpoint not in SESSION_ENDPOINTS:
+            return False
+        if status in (401, 403):
+            return True
+        return code in (-1, "-1")
+
+    def _timeout_for(self, deadline):
+        if deadline is None:
+            return TIMEOUT
+        remain = deadline.remaining()
+        if remain <= 0.25:
+            return None
+        connect = min(TIMEOUT[0], remain)
+        read = min(TIMEOUT[1], max(0.25, remain - connect))
+        return (connect, read)
+
+    def _delay(self, attempt, response=None, deadline=None, op=None):
         from email.utils import parsedate_to_datetime
         from datetime import datetime, timezone
         delay = min(4, 0.25 * 2 ** attempt + secrets.SystemRandom().uniform(0, 0.25))
@@ -130,40 +201,73 @@ class APIClient:
             if seconds > 10:
                 return False  # Never retry earlier than a long Retry-After.
             delay = max(delay, seconds)
+        if op is not None and op != self._op:
+            return False
+        if deadline is not None and deadline.remaining() <= delay:
+            return False
         time.sleep(delay)
-        return True
+        return op is None or op == self._op
 
-    def _post(self, endpoint, data=None, fail_msg='请求失败', secret=None):
+    def _post(self, endpoint, data=None, fail_msg='请求失败', secret=None, deadline=None):
         self.authentication_rejected = False
+        op = self._op
         if self.insecure and not self.allow_insecure:
-            return False, HTTP_BLOCKED
+            return self._outcome(False, HTTP_BLOCKED, kind='policy')
         url = self.base_url + '/' + endpoint
         # An HTTP platform must stay on HTTP. Do not call the unverified HTTPS transport.
         if self.insecure and urlsplit(url).scheme != 'http':
-            return False, HTTPS_UPGRADE_BLOCKED
+            return self._outcome(False, HTTPS_UPGRADE_BLOCKED, kind='policy')
         readonly = endpoint in READ_ENDPOINTS
         key = (endpoint, repr(data))
+
+        def timed_out(sent=False):
+            if endpoint == 'submitAnswer':
+                message = ('结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。'
+                           if sent else '已停止等待，本次未提交。')
+                return self._outcome(False, message, kind='timeout', retryable=False)
+            return self._outcome(False, TIMEOUT_MESSAGE, kind='timeout', retryable=True)
+
+        def cancelled(sent=False):
+            if endpoint == 'submitAnswer' and sent:
+                return self._outcome(False, '结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。',
+                                     kind='cancelled', retryable=False)
+            return self._outcome(False, CANCELLED_MESSAGE, kind='cancelled', retryable=endpoint != 'submitAnswer')
+
         with self._lock:
             cached = self._cache.get(key)
             if readonly and endpoint != 'showQuestions' and cached and cached[0] > time.monotonic():
                 return cached[1]
             for attempt in range((self.retries if readonly else 0) + 1):
+                if op != self._op:
+                    return cancelled(sent=attempt > 0)
+                if deadline is not None and deadline.expired():
+                    return timed_out(sent=attempt > 0)
+                timeout = self._timeout_for(deadline)
+                if timeout is None:
+                    return timed_out(sent=attempt > 0)
                 response = None
+                sent = False
                 try:
-                    response = self.session.post(url, headers=self.headers, data=data, timeout=TIMEOUT,
+                    sent = True
+                    response = self.session.post(url, headers=self.headers, data=data, timeout=timeout,
                                                  allow_redirects=False, verify=True)
+                    if op != self._op:
+                        return cancelled(sent=True)
                     status = response.status_code
-                    self.authentication_rejected = status in (401, 403)
+                    auth_invalid = self._proves_auth_invalid(endpoint, status=status)
                     if readonly and status in TRANSIENT and attempt < self.retries:
-                        if self._delay(attempt, response):
+                        if self._delay(attempt, response, deadline, op):
                             continue
+                        if deadline is not None and deadline.expired():
+                            return timed_out(sent=True)
                     if endpoint == 'submitAnswer' and (status >= 500 or 300 <= status < 400):
-                        return False, '结果待核实：服务器未给出可靠确认；请在平台检查，勿直接重试。'
+                        return self._outcome(False, '结果待核实：服务器未给出可靠确认；请在平台检查，勿直接重试。',
+                                             kind='server', retryable=False)
                     if 300 <= status < 400:
                         location = response.headers.get('Location') or ''
                         if urlsplit(location).scheme == 'https':
-                            return False, HTTPS_UPGRADE_BLOCKED
-                        return False, '已阻止平台重定向，请检查 API 配置'
+                            return self._outcome(False, HTTPS_UPGRADE_BLOCKED, kind='policy')
+                        return self._outcome(False, '已阻止平台重定向，请检查 API 配置', kind='policy')
                     if status >= 400:
                         detail = ''
                         parsed = _json_object(response)
@@ -174,42 +278,64 @@ class APIClient:
                             if text:
                                 detail = '：' + text[:180]
                         if 400 <= status < 500:
-                            return False, f'{fail_msg}：HTTP {status}{detail}（未自动重试）'
-                        if readonly and attempt < self.retries and self._delay(attempt, response):
+                            kind = 'auth' if auth_invalid else ('access' if status == 403 else 'client')
+                            return self._outcome(
+                                False, f'{fail_msg}：HTTP {status}{detail}（未自动重试）',
+                                kind=kind, retryable=status in (408, 429) or (status == 403 and not auth_invalid),
+                                auth_invalid=auth_invalid)
+                        if readonly and attempt < self.retries and self._delay(attempt, response, deadline, op):
                             continue
                         if endpoint == 'submitAnswer':
-                            return False, '结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。'
-                        return False, network_failure(self.insecure) + detail
+                            return self._outcome(False, '结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。',
+                                                 kind='server', retryable=False)
+                        return self._outcome(False, network_failure(self.insecure) + detail,
+                                             kind='server', retryable=True)
                     result = response.json()
                 except requests.exceptions.RequestException:
-                    if readonly and attempt < self.retries and self._delay(attempt):
+                    if op != self._op:
+                        return cancelled(sent=sent)
+                    if readonly and attempt < self.retries and self._delay(attempt, deadline=deadline, op=op):
                         continue
+                    if deadline is not None and deadline.expired():
+                        return timed_out(sent=sent)
                     if endpoint == 'submitAnswer':
-                        return False, '结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。'
-                    return False, network_failure(self.insecure)
+                        return self._outcome(False, '结果待核实：连接中断或超时，服务器可能已提交；请在平台检查。',
+                                             kind='network', retryable=False)
+                    return self._outcome(False, network_failure(self.insecure), kind='network', retryable=True)
                 except ValueError:
-                    return False, ('结果待核实：服务器返回非 JSON 响应' if endpoint == 'submitAnswer'
-                                   else fail_msg + '：服务器返回了非 JSON 响应')
+                    return self._outcome(
+                        False,
+                        '结果待核实：服务器返回非 JSON 响应' if endpoint == 'submitAnswer'
+                        else fail_msg + '：服务器返回了非 JSON 响应',
+                        kind='server', retryable=endpoint != 'submitAnswer')
                 finally:
                     if response is not None:
                         response.close()
                 if not isinstance(result, dict) or 'code' not in result:
-                    return False, ('结果待核实：响应缺少必要字段' if endpoint == 'submitAnswer'
-                                   else fail_msg + '：响应缺少必要字段')
+                    return self._outcome(
+                        False,
+                        '结果待核实：响应缺少必要字段' if endpoint == 'submitAnswer'
+                        else fail_msg + '：响应缺少必要字段',
+                        kind='server', retryable=endpoint != 'submitAnswer')
                 # The public portal normalizes numeric/string response codes.
                 # Keep this narrow: JSON false/0.0 and structured codes must not
                 # become success through Python's equality/coercion rules.
                 code = result['code']
                 if type(code) not in (int, str):
-                    return False, ('结果待核实：响应状态码无效' if endpoint == 'submitAnswer'
-                                   else fail_msg + '：响应状态码无效')
+                    return self._outcome(
+                        False,
+                        '结果待核实：响应状态码无效' if endpoint == 'submitAnswer'
+                        else fail_msg + '：响应状态码无效',
+                        kind='server', retryable=endpoint != 'submitAnswer')
                 if code in (0, '0') and 'data' in result:
-                    answer = (True, result['data'])
+                    answer = self._outcome(True, result['data'], kind='ok')
                     if readonly and endpoint != 'showQuestions':
                         self._cache[key] = (time.monotonic() + 10, answer)
                     return answer
-                self.authentication_rejected = code in (-1, '-1')
-                return False, platform_message(result, fail_msg, secret)
+                auth_invalid = self._proves_auth_invalid(endpoint, code=code)
+                return self._outcome(False, platform_message(result, fail_msg, secret),
+                                     kind='auth' if auth_invalid else 'client',
+                                     retryable=False, auth_invalid=auth_invalid)
 
     def login(self, username, password):
         self.logout()
@@ -222,17 +348,17 @@ class APIClient:
             return True, '欢迎回来！'
         return False, data if not ok else '登录失败：无效的登录响应'
 
-    def get_user_info(self):
-        return self._post('userInfo', fail_msg='获取用户信息失败')
+    def get_user_info(self, deadline=None):
+        return self._post('userInfo', fail_msg='获取用户信息失败', deadline=deadline)
 
-    def get_my_courses(self):
-        return self._post('myCourses', fail_msg='获取课程列表失败')
+    def get_my_courses(self, deadline=None):
+        return self._post('myCourses', fail_msg='获取课程列表失败', deadline=deadline)
 
-    def get_course_works(self, course_id):
-        return self._post('myCourseWorks', {'courseId': course_id}, '获取课程作业失败')
+    def get_course_works(self, course_id, deadline=None):
+        return self._post('myCourseWorks', {'courseId': course_id}, '获取课程作业失败', deadline=deadline)
 
-    def get_questions(self, work_id):
-        return self._post('showQuestions', {'workId': work_id}, '获取题目失败')
+    def get_questions(self, work_id, deadline=None):
+        return self._post('showQuestions', {'workId': work_id}, '获取题目失败', deadline=deadline)
 
     def submit_answer(self, work_id, grade):
         if not str(grade).isdigit() or not 0 <= int(grade) <= 100:

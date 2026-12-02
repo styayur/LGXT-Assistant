@@ -7,6 +7,7 @@
 - 与桌面版共用同一套 API 语义（相同 endpoint/参数与 (ok, data) 结构）
 """
 import os
+import inspect
 import logging
 import threading
 import time
@@ -16,13 +17,17 @@ import base64
 import json
 import uuid
 try:
-    from .lgxt_transport import APIClient as ApiClient, BASE_URL, INSECURE_WARNING
+    from .lgxt_transport import (
+        APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
+    )
     from . import model_transport, question_documents
     from .local_store import LocalStore
     from .session_state import SessionVault, encode_session, restore_session
     from .study_overview import overview
 except ImportError:
-    from lgxt_transport import APIClient as ApiClient, BASE_URL, INSECURE_WARNING
+    from lgxt_transport import (
+        APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
+    )
     import model_transport
     import question_documents
     from local_store import LocalStore
@@ -30,7 +35,7 @@ except ImportError:
     from study_overview import overview
 
 LOGIN_TIMEOUT = 20
-APP_VERSION = '3.3.2'
+APP_VERSION = '3.3.3'
 
 COLORS = getattr(ft, 'Colors', None) or getattr(ft, 'colors')
 ICONS = getattr(ft, 'Icons', None) or getattr(ft, 'icons')
@@ -91,12 +96,38 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if response:
             threading.Thread(target=response.close, daemon=True).start()
 
+    dash_lock = threading.Lock()
+    view_lock = threading.RLock()
+
     def start_work(fn):
         epoch, view_epoch = state['epoch'], state['view_epoch']
+        bound = api
         def guarded():
             workers.epoch, workers.view_epoch = epoch, view_epoch
+            workers.client = bound
+            if state['epoch'] != epoch:
+                return
             fn()
         threading.Thread(target=guarded, daemon=True).start()
+
+    def accepts_deadline(method):
+        try:
+            return 'deadline' in inspect.signature(method).parameters
+        except (TypeError, ValueError):
+            return False
+
+    def call_bounded(method, *args, seconds=None, deadline=None):
+        budget = deadline if deadline is not None else Deadline(seconds)
+        if accepts_deadline(method):
+            return method(*args, deadline=budget)
+        return method(*args)
+
+    def claim_dash(op):
+        with dash_lock:
+            if state.get('dash_op') != op:
+                return False
+            state['dash_op'] = None
+            return True
 
     def leave_view():
         stop_ai()
@@ -121,9 +152,12 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         注意：不能用 ui(同步函数)（Flet 断言只接受协程函数，
         会抛 AssertionError 并导致界面停在 CONNECTING）。
         """
-        if (getattr(workers, 'epoch', state['epoch']) != state['epoch'] or
-                getattr(workers, 'view_epoch', state['view_epoch']) != state['view_epoch']):
+        epoch = getattr(workers, 'epoch', state['epoch'])
+        view_epoch = getattr(workers, 'view_epoch', state['view_epoch'])
+        if epoch != state['epoch'] or view_epoch != state['view_epoch']:
             return
+        workers.guard_epoch = epoch
+        workers.guard_view = view_epoch
         try:
             fn(*args, **kwargs)
         except Exception as exc:      # 兜底：任何 UI 异常都不能让界面卡死
@@ -132,6 +166,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 page.update()
             except Exception:
                 logging.warning('Mobile UI/storage operation unavailable')
+        finally:
+            workers.guard_epoch = None
+            workers.guard_view = None
 
     def card(content, padding=16, bg=SURFACE):
         return ft.Container(
@@ -221,19 +258,34 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
     def show(view):
         """根级切换：清空视图栈，仅保留当前根视图。"""
-        leave_view()
-        page.views.clear()
-        page.views.append(view)
-        page.update()
+        with view_lock:
+            if _background_stale():
+                return
+            leave_view()
+            page.views.clear()
+            page.views.append(view)
+            page.update()
 
     def push(view):
         """进入下一级：压栈，手机返回键可回到上一级。"""
-        leave_view()
-        # Loading and loaded controls describe the same screen, not two back steps.
-        if page.views and page.views[-1].route == view.route:
-            page.views.pop()
-        page.views.append(view)
-        page.update()
+        with view_lock:
+            if _background_stale():
+                return
+            leave_view()
+            # Loading and loaded controls describe the same screen, not two back steps.
+            if page.views and page.views[-1].route == view.route:
+                page.views.pop()
+            page.views.append(view)
+            page.update()
+
+    def _background_stale():
+        guard_epoch = getattr(workers, 'guard_epoch', None)
+        guard_view = getattr(workers, 'guard_view', None)
+        if guard_epoch is not None and state['epoch'] != guard_epoch:
+            return True
+        if guard_view is not None and state['view_epoch'] != guard_view:
+            return True
+        return False
 
     def switch_tab(index):
         if index == 0:
@@ -438,33 +490,185 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     # ---------------- 仪表盘 ----------------
     def show_dashboard():
         show(make_view('/dashboard', '学习待办', '按截止日期安排下一步',
-                       [loading('LOADING DASHBOARD ...')], show_nav=True, nav_index=0))
+                       [loading(f'LOADING DASHBOARD ... {DASHBOARD_DEADLINE_SECONDS}s 内结束')],
+                       show_nav=True, nav_index=0))
+        op = uuid.uuid4().hex
+        with view_lock:
+            epoch, view_epoch, bound = state['epoch'], state['view_epoch'], api
+            state['dash_op'] = op
+        token = getattr(bound, '_op', None)
+
+        def commit_refresh(render):
+            with view_lock:
+                if (state['epoch'] != epoch or state['view_epoch'] != view_epoch
+                        or state.get('dash_op') != op):
+                    return False
+                state['dash_op'] = None
+                workers.guard_epoch = epoch
+                workers.guard_view = state['view_epoch']
+                try:
+                    render()
+                finally:
+                    workers.guard_epoch = None
+                    workers.guard_view = None
+                return True
+
+        def watch():
+            time.sleep(max(0.05, DASHBOARD_DEADLINE_SECONDS) + 0.25)
+            with view_lock:
+                still_loading = (state['epoch'] == epoch and state['view_epoch'] == view_epoch
+                                 and state.get('dash_op') == op)
+            if not still_loading or getattr(bound, '_op', None) != token:
+                return
+            try:
+                bound.cancel()
+            except Exception:
+                logging.warning('Dashboard refresh cancellation failed')
+            commit_refresh(lambda: render_refresh_failure(
+                '刷新超过时间上限，已停止等待。', list(state.get('courses') or [])))
+
+        threading.Thread(target=watch, daemon=True).start()
 
         def work():
-            ok, data = api.get_my_courses()
-            if not ok:
-                ui(snack, data, ERR)
-                ui(show_login, data)
+            client = getattr(workers, 'client', bound)
+            deadline = Deadline(DASHBOARD_DEADLINE_SECONDS)
+            courses_result = call_bounded(client.get_my_courses, deadline=deadline)
+            if state['epoch'] != epoch or state['view_epoch'] != view_epoch:
                 return
-            state['courses'] = data
-            result = overview(data, api.get_course_works)
-            ui(render_dashboard, result, len(data))
+            if not courses_result[0] or not isinstance(courses_result[1], list):
+                if getattr(courses_result, 'auth_invalid', False):
+                    retire_session(courses_result[1] if isinstance(courses_result[1], str)
+                                   else '登录状态已失效，请重新登录')
+                else:
+                    message = courses_result[1] if isinstance(courses_result[1], str) else '课程列表暂时不可用'
+                    commit_refresh(lambda: render_refresh_failure(
+                        message, list(state.get('courses') or [])))
+                return
+            data = courses_result[1]
+
+            def load_works(course_id):
+                if deadline.expired():
+                    return Outcome(False, '网络错误：操作已超过时间上限，请重试', kind='timeout', retryable=True)
+                return call_bounded(client.get_course_works, course_id, deadline=deadline)
+
+            result = overview(data, load_works)
+
+            def publish():
+                state['courses'] = data
+                state['works_by_course'] = result['works_by_course']
+                state['overview'] = result
+                render_dashboard(result, len(data))
+
+            commit_refresh(publish)
+
+        start_work(work)
+
+    def retire_session(message=''):
+        nonlocal api
+        with view_lock:
+            state['epoch'] += 1
+            state['dash_op'] = None
+            state['login_pending'] = False
+            previous = api
+            api = client_factory()
+            state.update(username='', courses=[], works=[], questions=[], course=None, work=None,
+                         works_by_course={}, overview=None)
+            workers.guard_epoch = state['epoch']
+            workers.guard_view = state['view_epoch']
+            try:
+                show_login(message)
+            finally:
+                workers.guard_epoch = None
+                workers.guard_view = None
+        if vault:
+            session_task(vault.forget)
+        try:
+            previous.cancel()
+        except Exception:
+            logging.warning('In-flight request cancellation failed')
+        threading.Thread(target=previous.logout, daemon=True).start()
+
+    def drop_rejected_session(message):
+        retire_session(message or '登录状态已失效，请重新登录')
+
+    def render_refresh_failure(message, stale_courses):
+        controls = [
+            ft.Text('刷新没有完成', color=FG, size=24, weight=ft.FontWeight.BOLD),
+            ft.Text(message, color=ERR, size=14),
+            ft.Text('登录会话仍保留。网络或服务器异常不会清除有效登录。', color=MUTED, size=14),
+            ft.Button('重试刷新', on_click=lambda e: show_dashboard(), min_height=48),
+            ft.TextButton('离线打开本地资料', on_click=lambda e: show_library()),
+        ]
+        if stale_courses:
+            controls.append(ft.Text(
+                f'仍可查看上次加载的 {len(stale_courses)} 门课程，内容可能过期。', color=MUTED, size=14))
+            controls.append(ft.OutlinedButton(
+                '查看上次课程', on_click=lambda e: render_courses(stale_courses, '以下为上次成功加载的课程'),
+                min_height=48))
+        show(make_view('/dashboard', '学习待办', '网络恢复', controls, show_nav=True, nav_index=0))
+
+    def retry_course(course_id):
+        course = next((item for item in state.get('courses') or [] if item.get('courseId') == course_id), None)
+        if not course:
+            snack('课程已不在当前列表中', WARN)
+            return
+        epoch = state['epoch']
+
+        def work():
+            client = getattr(workers, 'client', api)
+            result = call_bounded(client.get_course_works, course_id, seconds=12)
+            if state['epoch'] != epoch:
+                return
+            if getattr(result, 'auth_invalid', False):
+                retire_session(result[1] if isinstance(result[1], str) else '登录状态已失效，请重新登录')
+                return
+            cache = dict(state.get('works_by_course') or {})
+            if result[0] and isinstance(result[1], list):
+                cache[course_id] = result[1]
+            elif course_id in cache and not result[0]:
+                pass
+            state['works_by_course'] = cache
+
+            def load_one(cid):
+                if cid in cache and (cid != course_id or (result[0] and isinstance(result[1], list))):
+                    return True, cache[cid]
+                if cid == course_id:
+                    return False, result[1] if isinstance(result[1], str) else '课程作业加载失败'
+                previous = next((item for item in (state.get('overview') or {}).get('failures', [])
+                                 if item.get('courseId') == cid), None)
+                return False, previous['message'] if previous else '未加载'
+
+            merged = overview(state.get('courses') or [], load_one)
+            state['overview'] = merged
+            ui(render_dashboard, merged, len(state.get('courses') or []))
 
         start_work(work)
 
     def render_dashboard(result, courses):
         pending, done, total = result['pending'], result['done'], result['total']
+        failed = result.get('failed', 0)
         def open_task(course, work):
             state['course'] = course
             open_questions(work)
         controls = [
             ft.Text(f'{len(pending)} 项未完成', color=FG, size=28, weight=ft.FontWeight.BOLD),
             ft.Text(f'{courses} 门课程 · 已加载作业 {done}/{total} 已完成', color=MUTED, size=14),
-            ft.ProgressBar(value=done / total if total else 0,
-                           semantics_label=f'已加载作业完成 {done} 项，共 {total} 项'),
+            ft.ProgressBar(
+                value=None if failed or not total else done / total,
+                semantics_label=(
+                    f'已加载作业完成 {done} 项，共 {total} 项；{failed} 门课程未加载，不能视为全部完成'
+                    if failed else f'已加载作业完成 {done} 项，共 {total} 项')),
         ]
-        if result['failed']:
-            controls.append(ft.Text(f"{result['failed']} 门课程暂未加载，以下统计不完整。请刷新重试。", color=ERR, size=14))
+        if failed:
+            controls.append(ft.Text(
+                f"{failed} 门课程暂未加载，以下统计不完整，不能视为全部完成。", color=ERR, size=14))
+            for failure in result.get('failures', []):
+                label = failure.get('courseName') or str(failure.get('courseId'))
+                controls.append(ft.Text(f"{label}：{failure.get('message', '加载失败')}", color=ERR, size=13))
+                controls.append(ft.OutlinedButton(
+                    f"重试 {label}",
+                    on_click=lambda e, cid=failure.get('courseId'): retry_course(cid),
+                    min_height=48))
         controls.append(ft.Text('接下来要完成', color=FG, size=20, weight=ft.FontWeight.BOLD))
         for course, work in pending:
             deadline = work.get('expireTime') or '平台未提供'
@@ -482,7 +686,13 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 trailing=ft.Icon(ICONS.CHEVRON_RIGHT),
                 on_click=lambda e, c=course, w=work: open_task(c, w)))
         if not pending:
-            controls.append(ft.Text('已加载的作业均已完成' if total else '暂无作业，进入课程查看或稍后刷新', color=MUTED, size=16))
+            if failed:
+                conclusion = '已加载部分不完整，不能视为全部完成'
+            elif total:
+                conclusion = '已加载的作业均已完成'
+            else:
+                conclusion = '暂无作业，进入课程查看或稍后刷新'
+            controls.append(ft.Text(conclusion, color=MUTED, size=16))
         controls.append(ft.OutlinedButton('刷新作业状态', on_click=lambda e: show_dashboard(), min_height=48))
         show(make_view('/dashboard', '学习待办', '按截止日期安排下一步', controls,
                        show_nav=True, nav_index=0))
@@ -493,12 +703,16 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                        [loading('LOADING COURSES ...')], show_nav=True, nav_index=1))
 
         def work():
-            ok, data = api.get_my_courses()
-            if ok:
-                state['courses'] = data
-                ui(render_courses, data, '')
+            result = call_bounded(api.get_my_courses, seconds=12)
+            if getattr(result, 'auth_invalid', False) and state['epoch'] == workers.epoch:
+                retire_session(result[1] if isinstance(result[1], str) else '登录状态已失效，请重新登录')
+                return
+            if result[0] and isinstance(result[1], list):
+                state['courses'] = result[1]
+                ui(render_courses, result[1], '')
             else:
-                ui(render_courses, [], data)
+                message = result[1] if isinstance(result[1], str) else '课程列表暂时不可用'
+                ui(render_courses, list(state.get('courses') or []), message)
 
         start_work(work)
 
@@ -528,15 +742,29 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                        on_back=lambda: back_to('/courses')))
 
         def work():
-            ok, data = api.get_course_works(course['courseId'])
-            if not ok:
-                ui(snack, data, ERR)
-                ui(back_to, '/courses')
+            client = getattr(workers, 'client', api)
+            result = call_bounded(client.get_course_works, course['courseId'], seconds=12)
+            if state['epoch'] != workers.epoch:
                 return
-            state['works'] = data
-            ui(render_works, data)
+            if not result[0]:
+                if getattr(result, 'auth_invalid', False):
+                    retire_session(result[1] if isinstance(result[1], str) else '登录状态已失效，请重新登录')
+                else:
+                    ui(render_works_error, result[1], course)
+                return
+            state['works'] = result[1]
+            ui(render_works, result[1])
 
         start_work(work)
+
+    def render_works_error(message, course):
+        controls = [
+            ft.Text(message, color=ERR, size=14),
+            ft.Text('该课程加载失败。其他已加载课程仍然可用。', color=MUTED, size=14),
+            ft.Button('重试此课程', on_click=lambda e: open_course_works(course), min_height=48),
+        ]
+        push(make_view('/works', course.get('courseName', ''), 'ASSIGNMENTS · 作业列表', controls,
+                       show_back=True, on_back=lambda: back_to('/courses')))
 
     def render_works(works):
         controls = []
@@ -862,23 +1090,14 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     # ---------------- 设置 ----------------
     def show_settings():
         def logout(_e):
-            nonlocal api
-            state['epoch'] += 1
-            state['login_pending'] = False
-            if vault:
-                session_task(vault.forget)
             stop_ai()
-            previous_api = api
-            api = client_factory()
-            threading.Thread(target=previous_api.logout, daemon=True).start()
             ai_fields['key'].value = ''
             pass_field.value = ''
-            state.update(username='', courses=[], works=[], questions=[], course=None, work=None)
+            retire_session('')
             try:
                 local_store.remove('lgxt.pass')
             except Exception:
                 logging.warning('Mobile UI/storage operation unavailable')
-            show_login()
 
         controls = [
             card(ft.Column([
@@ -938,7 +1157,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     candidate.logout()
                     show_login('设备会话已过期或不适用于当前平台，请重新登录')
                     return
-                ok, _ = await asyncio.to_thread(candidate.get_user_info)
+                ok, _ = await asyncio.to_thread(call_bounded, candidate.get_user_info, seconds=LOGIN_TIMEOUT)
                 if state.get('login_id') != restore_id:
                     candidate.logout()
                     return
@@ -951,7 +1170,10 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     if getattr(candidate, 'authentication_rejected', False):
                         await vault.forget()
                     candidate.logout()
-                    show_login('会话暂不可用，请重新登录或离线打开本地资料')
+                    if getattr(candidate, 'authentication_rejected', False):
+                        show_login('登录状态已失效，请重新登录')
+                    else:
+                        show_login('会话仍保留，但暂时无法联系平台。可稍后重试，或离线打开本地资料')
             except Exception:
                 logging.warning('Device session could not be restored')
                 if state.get('login_id') == restore_id:
