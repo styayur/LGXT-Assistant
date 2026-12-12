@@ -116,6 +116,10 @@ jobs:
           if ($checksums -ne $env:VERIFIED_CHECKSUMS) { throw 'Draft assets changed after startup verification' }
           python scripts/verify_release.py --tag $tag --directory $stage --allow-draft --expected-commit $source
           if ($LASTEXITCODE) { throw 'Uploaded checksum verification failed; release remains a draft' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed before publication' }
+          $draft = gh release view $tag --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -or $draft -ne 'true') { throw 'Only existing drafts can be finalized' }
           $notes = gh release view $tag --json body --jq .body
           if ($LASTEXITCODE -ne 0) { throw 'Cannot read draft notes' }
           $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"

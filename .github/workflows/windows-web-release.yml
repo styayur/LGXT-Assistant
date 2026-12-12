@@ -120,16 +120,20 @@ jobs:
           $source = $env:VERIFIED_SOURCE
           $tagCommit = git rev-parse "refs/tags/$tag^{commit}"
           if ($LASTEXITCODE -or $tagCommit -ne $source) { throw 'Release tag changed after verification' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed after verification' }
           $main = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
           if ($LASTEXITCODE -or $main -ne $env:GITHUB_SHA) { throw 'Main changed before publication' }
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           git show "${source}:docs/releases/$tag.md" | Set-Content -LiteralPath $notes -Encoding utf8NoBOM
           if ($LASTEXITCODE -or !(Test-Path -LiteralPath $notes)) { throw 'Exact tag release notes are required' }
-          gh release create $tag --verify-tag --draft --prerelease --title "LGXT Assistant $tag · Windows Web Beta" --notes-file $notes
+          gh release create $tag --verify-tag --target $source --draft --prerelease --title "LGXT Assistant $tag · Windows Web Beta" --notes-file $notes
           if ($LASTEXITCODE) { throw 'Draft creation failed; existing releases stay immutable' }
           gh release upload $tag release-candidate/*
           if ($LASTEXITCODE) { throw 'Asset upload failed; release remains a draft' }
           python scripts/verify_release.py --tag $tag --directory release-candidate --allow-draft --expected-commit $source
           if ($LASTEXITCODE) { throw 'Uploaded checksum verification failed; release remains a draft' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed before publication' }
           gh release edit $tag --draft=false
           if ($LASTEXITCODE) { throw 'Release publication failed' }
