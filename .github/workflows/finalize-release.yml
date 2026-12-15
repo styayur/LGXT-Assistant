@@ -11,20 +11,27 @@ on:
         required: true
         type: choice
         options: [desktop, web]
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: finalize-${{ inputs.tag }}
   cancel-in-progress: false
 jobs:
-  finalize:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    outputs:
+      source: ${{ steps.validate.outputs.source }}
+      checksums: ${{ steps.validate.outputs.checksums }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - name: Install verification runtime
@@ -32,6 +39,7 @@ jobs:
           python -m pip install -r requirements.txt playwright
           python -m playwright install chromium
       - name: Download, verify and launch exact uploaded artifacts
+        id: validate
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,8 +50,10 @@ jobs:
           $channel = $env:RELEASE_CHANNEL
           if ($channel -eq 'desktop' -and $tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid desktop tag' }
           if ($channel -eq 'web' -and $tag -notmatch '^v\d+\.\d+\.\d+-web$') { throw 'Invalid web tag' }
-          $source = git rev-parse "$tag^{commit}"
+          $source = git rev-parse "refs/tags/$tag^{commit}"
           if ($LASTEXITCODE -ne 0) { throw 'Existing source tag required' }
+          git merge-base --is-ancestor $source HEAD
+          if ($LASTEXITCODE) { throw 'Release tag is outside the main history' }
           $draft = gh release view $tag --json isDraft --jq .isDraft
           if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Only existing drafts can be finalized' }
           $stage = Join-Path $env:RUNNER_TEMP ('release-' + $tag)
@@ -60,15 +70,56 @@ jobs:
             python scripts/check_web.py --exe "$stage/LGXT-Assistant-Windows-Web-$version.exe"
           }
           if ($LASTEXITCODE -ne 0) { throw 'Actual uploaded application startup failed' }
-          "VERIFIED_ASSET_DIR=$stage" >> $env:GITHUB_ENV
-          "VERIFIED_SOURCE=$source" >> $env:GITHUB_ENV
+          "source=$source" >> $env:GITHUB_OUTPUT
+          "checksums=$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'SHA256SUMS.txt')).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: final-release-verification-${{ inputs.channel }}
+          path: |
+            build/*-smoke.json
+            docs/screenshots/windows-web.png
+
+  finalize:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
       - name: Publish and recheck the verified beta
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
+          VERIFIED_SOURCE: ${{ needs.verify.outputs.source }}
+          VERIFIED_CHECKSUMS: ${{ needs.verify.outputs.checksums }}
         run: |
           $tag = $env:RELEASE_TAG
+          $source = git rev-parse "refs/tags/$tag^{commit}"
+          if ($LASTEXITCODE -or $source -ne $env:VERIFIED_SOURCE) { throw 'Release tag changed after verification' }
+          $main = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          if ($LASTEXITCODE -or $main -ne $env:GITHUB_SHA) { throw 'Main changed before publication' }
+          $stage = Join-Path $env:RUNNER_TEMP ('verified-' + $tag)
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          gh release download $tag --dir $stage
+          if ($LASTEXITCODE) { throw 'Draft asset re-download failed' }
+          $checksums = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'SHA256SUMS.txt')).Hash.ToLowerInvariant()
+          if ($checksums -ne $env:VERIFIED_CHECKSUMS) { throw 'Draft assets changed after startup verification' }
+          python scripts/verify_release.py --tag $tag --directory $stage --allow-draft --expected-commit $source
+          if ($LASTEXITCODE) { throw 'Uploaded checksum verification failed; release remains a draft' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed before publication' }
+          $draft = gh release view $tag --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -or $draft -ne 'true') { throw 'Only existing drafts can be finalized' }
           $notes = gh release view $tag --json body --jq .body
           if ($LASTEXITCODE -ne 0) { throw 'Cannot read draft notes' }
           $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
@@ -78,12 +129,5 @@ jobs:
           $notes | Set-Content -Encoding utf8NoBOM -LiteralPath $notesPath
           gh release edit $tag --notes-file $notesPath --draft=false
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
-          python scripts/verify_release.py --tag $tag --directory "$env:VERIFIED_ASSET_DIR" --expected-commit "$env:VERIFIED_SOURCE"
+          python scripts/verify_release.py --tag $tag --directory $stage --expected-commit "$env:VERIFIED_SOURCE"
           if ($LASTEXITCODE -ne 0) { throw 'Published release verification failed' }
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: final-release-verification-${{ inputs.channel }}
-          path: |
-            build/*-smoke.json
-            docs/screenshots/windows-web.png

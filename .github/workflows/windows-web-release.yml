@@ -6,34 +6,44 @@ on:
         description: Existing Windows web tag (vX.Y.Z-web)
         required: true
         type: string
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: windows-web-release-${{ inputs.tag }}
   cancel-in-progress: false
 jobs:
-  release:
+  build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    outputs:
+      source: ${{ steps.version.outputs.source }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Validate channel tag
+        id: version
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           $tag = $env:RELEASE_TAG
           if ($tag -notmatch '^v\d+\.\d+\.\d+-web$') { throw 'Invalid channel tag' }
-          if ((git rev-parse "$tag^{commit}") -ne (git rev-parse HEAD)) { throw 'Wrong source tag' }
+          $commit = git rev-parse "refs/tags/$tag^{commit}"
+          if ($LASTEXITCODE -or $commit -ne (git rev-parse HEAD)) { throw 'Wrong tag checkout' }
+          git merge-base --is-ancestor $commit refs/remotes/origin/main
+          if ($LASTEXITCODE) { throw 'Release tag is outside the main history' }
+          "source=$commit" >> $env:GITHUB_OUTPUT
           $source = Get-Content web_app.py -Raw
           if ($source -notmatch "WEB_VERSION = '([^']+)'") { throw 'Missing web version' }
           if ($tag -ne ('v' + $Matches[1] + '-web')) { throw 'Version mismatch' }
@@ -51,10 +61,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Packaged browser smoke test failed' }
           python scripts/check_assignment.py
           if ($LASTEXITCODE -ne 0) { throw 'Assignment UI failed' }
-      - name: Stage and publish verified beta
+      - name: Stage verified beta
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           $tag = $env:RELEASE_TAG
@@ -67,18 +76,64 @@ jobs:
           Get-ChildItem -LiteralPath $stage -File | ForEach-Object {
             "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
           } | Set-Content -Encoding utf8NoBOM (Join-Path $stage 'SHA256SUMS.txt')
-          gh release create $tag --draft --prerelease --target (git rev-parse HEAD) --title "LGXT Assistant $tag · Windows Web Beta" --notes-file "docs/releases/$tag.md"
-          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; existing releases will not be overwritten' }
-          gh release upload $tag "$stage/*"
-          if ($LASTEXITCODE -ne 0) { throw 'Upload failed; release remains draft' }
-          python scripts/verify_release.py --tag $tag --directory $stage --allow-draft
-          if ($LASTEXITCODE -ne 0) { throw 'Uploaded checksum verification failed; release remains draft' }
-          gh release edit $tag --draft=false
-          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
-      - uses: actions/upload-artifact@v7
+          "ASSET_DIR=$stage" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: channel-release-candidate
+          path: ${{ env.ASSET_DIR }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: windows-web-release-verification
           path: |
             docs/screenshots/windows-web.png
             docs/screenshots/assignment-*.png
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: channel-release-candidate
+          path: release-candidate
+      - name: Publish verified staged bytes using the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          VERIFIED_SOURCE: ${{ needs.build.outputs.source }}
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG
+          $source = $env:VERIFIED_SOURCE
+          $tagCommit = git rev-parse "refs/tags/$tag^{commit}"
+          if ($LASTEXITCODE -or $tagCommit -ne $source) { throw 'Release tag changed after verification' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed after verification' }
+          $main = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          if ($LASTEXITCODE -or $main -ne $env:GITHUB_SHA) { throw 'Main changed before publication' }
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          git show "${source}:docs/releases/$tag.md" | Set-Content -LiteralPath $notes -Encoding utf8NoBOM
+          if ($LASTEXITCODE -or !(Test-Path -LiteralPath $notes)) { throw 'Exact tag release notes are required' }
+          gh release create $tag --verify-tag --target $source --draft --prerelease --title "LGXT Assistant $tag · Windows Web Beta" --notes-file $notes
+          if ($LASTEXITCODE) { throw 'Draft creation failed; existing releases stay immutable' }
+          gh release upload $tag release-candidate/*
+          if ($LASTEXITCODE) { throw 'Asset upload failed; release remains a draft' }
+          python scripts/verify_release.py --tag $tag --directory release-candidate --allow-draft --expected-commit $source
+          if ($LASTEXITCODE) { throw 'Uploaded checksum verification failed; release remains a draft' }
+          $remoteTag = gh api "repos/$env:GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha
+          if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed before publication' }
+          gh release edit $tag --draft=false
+          if ($LASTEXITCODE) { throw 'Release publication failed' }

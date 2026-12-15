@@ -25,12 +25,14 @@ jobs:
     steps:
       - name: Validate signing request before accessing credentials
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_SIGNING: ${{ inputs.release_signing }}
           CANDIDATE_RUN: ${{ inputs.candidate_run_id }}
           INPUT_FIDELITY: ${{ inputs.input_fidelity }}
         run: |
           if [ "$RELEASE_SIGNING" = true ]; then
             test "$GITHUB_REF" = refs/heads/main
+            test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
             test -z "$CANDIDATE_RUN"
           fi
           if [ "$INPUT_FIDELITY" = true ]; then
@@ -44,13 +46,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
@@ -58,7 +60,7 @@ jobs:
       - name: Ensure pinned Android SDK tools
         run: test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: '0.13.5'
 
@@ -67,7 +69,7 @@ jobs:
           bash scripts/build_android_wheels.sh
           python scripts/check_android_wheels.py --directory build/android/wheels
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-wheel-evidence
@@ -76,7 +78,7 @@ jobs:
             build/android/wheel-evidence
             ${{ runner.temp }}/lgxt-mobile-forge/errors
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.47.9'
           channel: stable
@@ -93,7 +95,7 @@ jobs:
       - name: Apply and test reviewed Flutter autofill privacy backport
         run: bash scripts/verify_flutter_autofill_backport.sh
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: flutter-autofill-backport-evidence
@@ -123,7 +125,7 @@ jobs:
           sha256sum *.apk LICENSE NOTICE.md ANDROID-GUIDE.md THIRD-PARTY.txt APK-IDENTITY-TEST-ONLY.json > SHA256SUMS.txt
           ls -l .
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lgxt-android-apk
@@ -145,12 +147,12 @@ jobs:
           cd mobile
           mkdir -p ../fixture-out
           cp build/apk/*.apk ../fixture-out/LGXT-fixture-only.apk
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lgxt-fixture-only-apk
           path: fixture-out/*.apk
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-sdk-build-binding
@@ -166,24 +168,38 @@ jobs:
 
   sign-apk:
     needs: build-apk
-    if: inputs.release_signing && !inputs.input_fidelity
+    if: github.ref == 'refs/heads/main' && inputs.release_signing && !inputs.input_fidelity
     runs-on: ubuntu-latest
     environment: android-beta-signing
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lgxt-android-apk
           path: candidate
       - name: Ensure pinned Android SDK tools
         run: test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+      - name: Verify same-run payload and recheck main before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          (cd candidate && sha256sum --strict --check SHA256SUMS.txt)
+          python scripts/check_android_metadata.py --apk candidate/LGXT-Assistant-Android-v3.3.3.apk --allow-debug-for-testing --source-commit "$GITHUB_SHA" --output candidate/check-identity.json
+          cmp candidate/APK-IDENTITY-TEST-ONLY.json candidate/check-identity.json
       - name: Sign and verify exact application payload
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -195,7 +211,7 @@ jobs:
           cp candidate/LICENSE candidate/NOTICE.md candidate/ANDROID-GUIDE.md candidate/THIRD-PARTY.txt release-out/
           cd release-out
           sha256sum *.apk LICENSE NOTICE.md ANDROID-GUIDE.md THIRD-PARTY.txt APK-IDENTITY.json > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lgxt-android-release-signed
           path: release-out/*
@@ -209,7 +225,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Verify reused candidate source
@@ -221,20 +237,20 @@ jobs:
           source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN" --jq .head_sha)
           git fetch origin "$source"
           git diff --exit-code "$source" HEAD -- mobile/src mobile/pyproject.toml mobile/requirements.txt packaging/android packaging/flutter scripts/apply_flutter_autofill_backport.py scripts/verify_flutter_autofill_backport.sh scripts/build_android_wheels.sh scripts/android_fixture_entry.py scripts/android_image_checks.py scripts/synthetic_credentials.py .github/workflows/android-apk.yml
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.release_signing && 'lgxt-android-release-signed' || 'lgxt-android-apk' }}
           path: build/android/apk
           run-id: ${{ inputs.candidate_run_id || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lgxt-fixture-only-apk
           path: build/android/fixture
@@ -265,7 +281,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -277,7 +293,7 @@ jobs:
             adb shell rm -f /sdcard/Download/LGXT-study-notes.json
             adb uninstall io.github.styayur.lgxt_assistant_mobile
             python scripts/check_android_device.py --apk build/android/fixture/LGXT-fixture-only.apk --fixture --output build/android/device-fixture --password-privacy
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-native-acceptance
@@ -292,15 +308,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: '0.13.5'
       - name: Ensure native SDK tools
@@ -310,7 +326,7 @@ jobs:
         run: |
           bash scripts/build_android_wheels.sh
           python scripts/check_android_wheels.py --directory build/android/wheels
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.47.9'
           channel: stable
@@ -398,14 +414,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_2
           disable-animations: true
           script: bash scripts/run_android_input_fidelity.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: synthetic-input-fidelity-${{ github.sha }}-${{ github.run_attempt }}
