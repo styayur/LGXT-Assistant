@@ -1,6 +1,6 @@
 # Android 3.3.3 Beta
 
-The candidate targets an in-place upgrade from 3.3.2 Beta with the existing durable signing identity. Historical 3.2.0/3.2.1 requires backup and reinstall. The public download is the [v3.3.3-android Pre-release / Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android) once published. Actions artifacts labeled test-only or fixture are not release builds.
+The release supports an in-place upgrade from 3.3.2 Beta with the existing durable signing identity. Historical 3.2.0/3.2.1 requires backup and reinstall. The public download is the [v3.3.3-android Pre-release / Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android). Actions artifacts labeled test-only or fixture are not release builds.
 
 The Beta requires Android 7.0/API 24 or later and ARM64. x86_64 is included for emulator testing; this does not establish phone compatibility. Package: `io.github.styayur.lgxt_assistant_mobile`; versionName: `3.3.3`; versionCode: `7`. Local document schema and exported backups remain version 1.
 
@@ -25,7 +25,7 @@ See [research and decisions](research/ANDROID_LIMITATIONS.md), [security policy]
 1. In an installed build that supports question documents, use **本地资料 → 导出备份** before uninstalling. Open the exported JSON independently, confirm it has `schemaVersion: 1` and the expected `documents`, and inspect representative question/solution contents. An empty/malformed file is not a verified backup.
 2. Keep that file outside app-private storage (for example, Downloads plus another protected copy). Question-document exports include supported question/solution/source/image fields; they do **not** include usernames, passwords, API keys, every preference or all application state.
 3. Only after verifying the external backup, uninstall the old application. Uninstalling deletes its private notes/data/preferences; reinstalling cannot recover an absent backup.
-4. Install the signed `v3.3.2-android` Beta, verify its certificate/checksum, open **离线打开本地资料**, then **导入备份 / 恢复** and confirm replacement.
+4. Install the signed `v3.3.3-android` Beta, verify its certificate/checksum, open **离线打开本地资料**, then **导入备份 / 恢复** and confirm replacement.
 5. Open restored documents and compare their text, formulas and any embedded images with your backup. Retain the external backup until restoration is confirmed.
 
 The original 3.2.0/3.2.1 source predates question-document storage and the JSON backup feature; it does not contain an export button. Do not assume this guide adds one to an old installation. If a modified/intermediate build contains valuable notes but has no export facility, preserve them through that build's existing export/device backup facilities or manual copies before uninstalling. Do not uninstall while the data is unverified. Historical saved login preferences are not migrated or exported.
