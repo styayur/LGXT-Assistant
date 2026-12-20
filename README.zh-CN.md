@@ -2,16 +2,16 @@
 
 以作业为中心的理工学堂助手：从提交管理、图片转 LaTeX，到 AI 辅助解题与学习资料导出。
 
-**[下载 Android 3.3.3 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android)** · Android 7.0+ · 升级前请备份笔记。Windows 保留历史版本。
+**[下载 Android 3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android)** · Android 7.0+ · 升级前请备份笔记。Windows 保留历史版本。
 
 [English](README.md) · [发布](https://github.com/styayur/LGXT-Assistant/releases) · [使用说明](docs/user-guide.md) · [安全](SECURITY.md) · [验证记录](docs/VERIFICATION.md)
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-<img src="docs/screenshots/android-3.4.0-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home preview">
+<img src="docs/screenshots/android-3.4.0-native-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home on the Android 15 emulator">
 
-Android 3.4.0 源码预览，使用 Flet 浏览器渲染器和合成数据。[登录](docs/screenshots/android-3.4.0-login-fixture.png) · [题目与解答](docs/screenshots/android-3.4.0-question-fixture.png) · [本地资料](docs/screenshots/android-3.4.0-library-fixture.png)
+Android 15 模拟器截图，课程与作业均为合成数据。[签名版登录页](docs/screenshots/android-3.4.0-native-login.png) · [题目与解答预览](docs/screenshots/android-3.4.0-question-fixture.png) · [本地资料预览](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## 从当前作业开始
 
@@ -39,7 +39,7 @@ AI 仅在用户发起时发送，内容会离开本机。请在 AI 设置核实�
 | --- | --- | --- |
 | Windows 桌面 | [v4.1.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.1.0) | Windows 10/11 x64，需 WebView2；运行 EXE，或完整解压便携 ZIP，保留 `_internal` |
 | Windows 网页 | [v4.2.0-web Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.2.0-web) | Windows 10/11 x64；启动 Web EXE，保留控制台，用 Edge/Chrome 打开私有本机链接；无需 WebView2 |
-| Android | [v3.3.3 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android) | Android 7.0/API 24+、ARM64；x86_64 用于模拟器。持久证书不变，直接覆盖 3.3.2；3.2.0/3.2.1 须先核实备份再重装。见[迁移指南](docs/android-beta.md) |
+| Android | [v3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android) | Android 7.0/API 24+、ARM64；x86_64 用于模拟器。持久证书不变，直接覆盖 3.3.3；3.2.0/3.2.1 须先核实备份再重装。见[迁移指南](docs/android-beta.md) |
 
 新 Windows 附件名包含平台、渠道与版本；请对照该发布的 `SHA256SUMS.txt` 校验。未声明提供 MSI 或可信签名。历史 tag 与附件保持原样；曾有 Android 附件附在网页发布中，历史 Android 请参阅 [v3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1)。
 

@@ -1,5 +1,17 @@
 # Verification record
 
+## Android 3.4.0 Beta · 20 December 2026
+
+[Public release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android) · [Installation and backups](android-beta.md) · [Release notes](releases/v3.4.0-android.md)
+
+[PR #89](https://github.com/styayur/LGXT-Assistant/pull/89) merged at `1e2fffc34801c850a6e0d1753b43b253f4034e91`. The tag resolves to that commit. [Main checks](https://github.com/styayur/LGXT-Assistant/actions/runs/50628781283) passed, including Flet navigation, the light appearance under both system themes and editing at reduced height and in landscape. The [isolated native input run](https://github.com/styayur/LGXT-Assistant/actions/runs/50628861784) passed all 11 synthetic cases.
+
+The [signed build and native run](https://github.com/styayur/LGXT-Assistant/actions/runs/50628857799) used Android 15 x86_64 emulation. The [release APK](evidence/android-3.4.0/native-ordinary.json) retained a schema-1 note when installed over public 3.3.3. It rejected the incompatible historical 3.2.1 signature, blocked unapproved HTTP, passed the password privacy readback, and restored the exported note after editing and restarting. A [separate synthetic fixture](evidence/android-3.4.0/native-fixture.json) exercised course navigation, simulated submission, editing, encrypted session restoration and logout.
+
+The [publisher](https://github.com/styayur/LGXT-Assistant/actions/runs/50631321568) verified the draft and public downloads. All seven files were downloaded again without GitHub credentials and matched the [published digests](evidence/android-3.4.0/publication.json). An [independent SDK check](evidence/android-3.4.0/sdk-identity.json) confirmed version code 8, the existing certificate and both ARM64 and x86_64 for APK SHA-256 `f0dc7e8d8cd09f240705147c491f106f58b6c99f13a65fb7af1d0345219237a2`.
+
+Real-account behavior, live submissions, physical phones, vendor keyboards, paid providers and live OCR remain unverified for these bytes.
+
 ## Android3.3.2 privacy Beta —20 November2026
 
 [Public prerelease](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.2-android), release452382967, exactly seven assets. Source/tag `850dab5e96f8914da513a0084863c90a35e6e2dd` was normally merged by [PR71](https://github.com/styayur/LGXT-Assistant/pull/71), following [PR69](https://github.com/styayur/LGXT-Assistant/pull/69). [Publication and all seven hashes](evidence/android-3.3.2/publication.json). APK SHA-256: `15767eaaabe03c7efb4f9340b52fad2414ef9a72a2227ddbffd8d5a2a60bed6f`; version3.3.2/code6, min24/target36, ARM64+x86_64, existing certificate `0ec0084b65aff166d379206ca244ea54904511e95573b15fd2159bd4bd604114`. No key regenerated or existing tag/asset overwritten. Exact-ref ruleset27708545 prohibits update/deletion with no bypass actors.
