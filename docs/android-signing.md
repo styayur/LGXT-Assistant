@@ -34,3 +34,12 @@ No historical release, tag or asset may be replaced. Installation/data migration
 ## 3.3 publication outcome
 
 [v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) was published from `e402b78e558cc763b0e1fad87991674bb8bc831f` after [full signed build/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538). Draft and published bytes were independently downloaded and verified. The import dialog/view race discovered in withheld candidates was fixed and retested in a fresh build. The certificate and verified backup remained unchanged. Exact tag rule 25790565 prohibits update/deletion. A read-only companion workflow can reverify existing signed artifacts only after proving successful main build/sign provenance, unchanged app/build inputs and matching SDK source/certificate/checksums; it cannot sign or publish. Always tag the APK identity source, not a later test-driver commit.
+
+
+## Android 3.4.1 signature compatibility
+
+The published 3.4.0 APK passed Android SDK verification with the pinned signer. Its JAR signature used the alias-derived basename `LGXT-AND`. Starting with 3.4.1 the signer explicitly enables v1, v2 and v3 and uses the conventional JAR basename `CERT`. This changes the JAR file names only, without rotating the PKCS12 alias, certificate or package name. The change targets compatibility with readers looking for `META-INF/CERT.RSA`. No specific installer implementation or cause of a device warning has been confirmed.
+
+The normal [apksigner](https://developer.android.com/tools/apksigner) check verifies v2 and v3 for the declared SDK range. For minSdk 24 it can report v1 as unused even when v1 is present. The release gate also runs `apksigner verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 23` on the same file to exercise the JAR path independently. Both reports must identify exactly one signer with the pinned SHA-256. API 23 is a verifier setting only. The APK still requires API 24 or newer.
+
+The Android 15 acceptance checks the immediate previous Beta and historical rejection. An additional Android 16 job checks the direct upgrade from public 3.3.2 with a synthetic note. Do not infer physical device support from either emulator.

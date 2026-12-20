@@ -21,11 +21,12 @@ def test_signing_credentials_fail_closed():
 
 
 def test_manifest_and_fixture_boundary():
-    info="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='8' versionName='3.4.0'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
+    info="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='9' versionName='3.4.1'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
     validate_badging(info)
     stale="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='6' versionName='3.3.2'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
-    previous=info.replace("versionCode='8' versionName='3.4.0'","versionCode='7' versionName='3.3.3'")
-    for bad in [previous,info.replace("sdkVersion:'24'","sdkVersion:'23'"),info.replace("versionCode='8'","versionCode='3'"),stale,info+'\napplication-debuggable']:
+    previous=info.replace("versionCode='9' versionName='3.4.1'","versionCode='7' versionName='3.3.3'")
+    last=info.replace("versionCode='9' versionName='3.4.1'","versionCode='8' versionName='3.4.0'")
+    for bad in [last,previous,info.replace("sdkVersion:'24'","sdkVersion:'23'"),info.replace("versionCode='9'","versionCode='3'"),stale,info+'\napplication-debuggable']:
         with pytest.raises(ValueError):validate_badging(bad)
     for fixture in [False,True]:
         payload=io.BytesIO()
@@ -38,3 +39,41 @@ def test_manifest_and_fixture_boundary():
             if fixture:
                 with pytest.raises(ValueError):app_payload(archive)
             else:assert len(app_payload(archive))==64
+
+
+@pytest.mark.parametrize('case', ['valid', 'wrong-key', 'two-signers', 'missing-v1', 'missing-v2',
+                                  'missing-v3', 'missing-rsa', 'extra-signer', 'legacy-name'])
+def test_release_requires_consistent_certificate_and_all_schemes(monkeypatch, case):
+    from scripts.check_android_metadata import verify_release_schemes
+
+    pin = 'ab' * 32
+    names = ['META-INF/MANIFEST.MF', 'META-INF/CERT.SF', 'META-INF/CERT.RSA']
+    if case == 'missing-rsa':
+        names.pop()
+    if case == 'legacy-name':
+        names = [n.replace('CERT.', 'LGXT-AND.') for n in names]
+    if case == 'extra-signer':
+        names.append('META-INF/OTHER.RSA')
+
+    def report(schemes, digest):
+        count = 2 if case == 'two-signers' else 1
+        lines = [f'Number of signers: {count}', f'Signer #1 certificate SHA-256 digest: {digest}']
+        for scheme in ('v1', 'v2', 'v3', 'v3.1'):
+            ok = scheme in schemes and case != 'missing-' + scheme
+            lines.append(f'Verified using {scheme} scheme (test): {str(ok).lower()}')
+        return '\n'.join(lines)
+
+    def jar_probe(command, text):
+        assert command == ['apksigner', 'verify', '--verbose', '--print-certs',
+                           '--min-sdk-version', '23', '--max-sdk-version', '23', 'candidate.apk']
+        return report(['v1'], 'cd' * 32 if case == 'wrong-key' else pin)
+
+    monkeypatch.setattr('subprocess.check_output', jar_probe)
+    modern = report(['v2', 'v3', 'v3.1'], pin)
+    args = ('apksigner', 'candidate.apk', modern, pin, names)
+    if case == 'valid':
+        assert verify_release_schemes(*args) == {
+            'signatureSchemes': ['v1', 'v2', 'v3'], 'jarCertificateEntry': 'META-INF/CERT.RSA'}
+    else:
+        with pytest.raises(ValueError):
+            verify_release_schemes(*args)

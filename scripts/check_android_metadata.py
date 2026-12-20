@@ -48,6 +48,25 @@ def certificate_fingerprint(signature):
     return fingerprints.pop()
 
 
+def verify_release_schemes(apksigner, apk, signature, expected, names):
+    # Normal API 24+ verification can skip JAR verification entirely. Request a
+    # separate JAR-only probe without changing the APK's supported SDK range.
+    jar = subprocess.check_output([
+        apksigner, 'verify', '--verbose', '--print-certs',
+        '--min-sdk-version', '23', '--max-sdk-version', '23', apk], text=True)
+    for report, schemes in ((signature, ('v2', 'v3')), (jar, ('v1',))):
+        if certificate_fingerprint(report) != expected or 'Number of signers: 1' not in report.splitlines():
+            raise ValueError('Expected one matching release signer across APK signature schemes')
+        for scheme in schemes:
+            if not re.search(rf'^Verified using {scheme} scheme \([^)]+\): true\r?$', report, re.MULTILINE):
+                raise ValueError('Missing verified Android signature scheme: ' + scheme)
+    signer_files = {name for name in names if re.fullmatch(
+        r'META-INF/[^/]+\.(?:RSA|DSA|EC|SF)', name, re.IGNORECASE)}
+    if signer_files != {'META-INF/CERT.RSA', 'META-INF/CERT.SF'} or 'META-INF/MANIFEST.MF' not in names:
+        raise ValueError('Expected the canonical Android JAR signer entries')
+    return {'signatureSchemes': ['v1', 'v2', 'v3'], 'jarCertificateEntry': 'META-INF/CERT.RSA'}
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--apk',required=True)
@@ -58,7 +77,8 @@ def main():
     args=parser.parse_args()
     tools=Path(os.environ['ANDROID_HOME'])/'build-tools'/'36.0.0'
     suffix='.bat' if os.name=='nt' else ''
-    signature=subprocess.check_output([str(tools/('apksigner'+suffix)),'verify','--verbose','--print-certs',args.apk],text=True)
+    apksigner = str(tools/('apksigner'+suffix))
+    signature=subprocess.check_output([apksigner,'verify','--verbose','--print-certs',args.apk],text=True)
     fingerprint=certificate_fingerprint(signature)
     if args.expected_certificate:
         if fingerprint!=args.expected_certificate.lower().replace(':',''):raise ValueError('Unexpected signing identity')
@@ -82,6 +102,8 @@ def main():
             'package':'io.github.styayur.lgxt_assistant_mobile','version':version,'versionCode':code,'abis':abis,
             'signatureVerified':True,'fixture':False,'appPayloadSha256':payload_digest,
             'sdk':[line for line in info.splitlines() if line.startswith(('sdkVersion:','targetSdkVersion:'))]}
+    if not args.allow_debug_for_testing:
+        result.update(verify_release_schemes(apksigner, args.apk, signature, fingerprint, names))
     if args.source_commit:
         if not re.fullmatch('[a-fA-F0-9]{40}',args.source_commit):raise ValueError('Invalid source commit')
         result['sourceCommit']=args.source_commit.lower()
