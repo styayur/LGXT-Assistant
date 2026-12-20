@@ -78,8 +78,8 @@ def main():
             and run['status'] == 'completed', 'A completed signed main build is required')
     jobs = gh_json('api', f'repos/{repo}/actions/runs/{args.build_run}/jobs?per_page=100')['jobs']
     require(all(any(j['name'] == name and j['conclusion'] == 'success' for j in jobs)
-                for name in ('validate-request', 'build-apk', 'sign-apk')),
-            'Build and signing did not all pass')
+                for name in ('validate-request', 'build-apk', 'sign-apk', 'upgrade-3-3-2')),
+            'Build, signing or Android 16 upgrade check failed')
     if args.acceptance_run:
         require(re.fullmatch(r'[0-9]+', args.acceptance_run), 'Invalid acceptance run')
         native = gh_json('api', f'repos/{repo}/actions/runs/{args.acceptance_run}')

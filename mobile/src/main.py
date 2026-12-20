@@ -37,7 +37,7 @@ except ImportError:
     import appearance as ui_style
 
 LOGIN_TIMEOUT = 20
-APP_VERSION = '3.4.0'
+APP_VERSION = '3.4.1'
 
 ICONS = ft.Icons
 BG = ui_style.PAPER

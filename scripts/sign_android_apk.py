@@ -55,6 +55,8 @@ def main():
         subprocess.run([str(tools/('apksigner'+suffix)), 'sign', '--ks', str(keyfile),
                        '--ks-type', 'PKCS12', '--ks-key-alias', identity['alias'],
                        '--ks-pass', 'env:ANDROID_KEYSTORE_PASSWORD', '--key-pass', 'env:ANDROID_KEYSTORE_PASSWORD',
+                       '--v1-signing-enabled', 'true', '--v1-signer-name', 'CERT',
+                       '--v2-signing-enabled', 'true', '--v3-signing-enabled', 'true',
                        '--debuggable-apk-permitted', 'false', '--out', str(apk), args.input], check=True)
         output_identity = out/'APK-IDENTITY.json'
         subprocess.run(verifier+['--apk', str(apk), '--expected-certificate', expected,
