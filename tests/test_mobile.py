@@ -84,6 +84,11 @@ def wait_for(fn):
 def test_mobile_login_assignment_document_confirmation(size):
     FixtureClient.calls=[]
     page=Page(*size);main(page,FixtureClient,page.client_storage)
+    assert page.theme_mode == ft.ThemeMode.LIGHT
+    assert find(page,ft.SafeArea)
+    for field in (find(page,ft.TextField,label='账号'), find(page,ft.TextField,label='密码')):
+        assert field.filled and field.border_color == ft.Colors.TRANSPARENT
+        assert field.focused_border_color != field.border_color
     assert 'lgxt.pass' not in page.client_storage.data
     find(page,ft.TextField,label='账号').value=FIXTURE_USERNAME
     find(page,ft.TextField,label='密码').value=FIXTURE_PASSWORD
@@ -106,7 +111,9 @@ def test_mobile_login_assignment_document_confirmation(size):
     assert page.views[-1].route=='/question-document'
     find(page,ft.TextField,label='校正题面 / LaTeX 源码').value=r'Corrected $\int_0^1 x^2 dx$'
     find(page,ft.TextField,label='解答笔记（Markdown）').value='User derivation'
-    find(page,ft.Button,text='保存学习材料').on_click(None)
+    save = find(page,ft.Button,text='保存学习材料')
+    assert all(save is not element for element in walk(find(page,ft.Column,scroll=ft.ScrollMode.AUTO)))
+    save.on_click(None)
     saved=[v for k,v in page.client_storage.data.items() if k.startswith('question.')]
     assert saved and saved[0]['schemaVersion']==1 and 'Corrected' in saved[0]['correctedMarkdown']
     assert find(page,ft.TextButton,text='图片转 LaTeX')

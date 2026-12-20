@@ -9,9 +9,9 @@ A task-focused assistant for handling assignments on 理工学堂, from submissi
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-<img src="docs/screenshots/android-3.3.2-native-dashboard-fixture.png" width="360" alt="Android 3.3.2 synthetic native task home">
+<img src="docs/screenshots/android-3.4.0-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home preview">
 
-Actual Android 15 emulator capture after encrypted synthetic-session restoration. Fixture data; not real courses or real-account login evidence.
+Android 3.4.0 source preview with synthetic data in the Flet browser renderer. [Login](docs/screenshots/android-3.4.0-login-fixture.png) · [Editor](docs/screenshots/android-3.4.0-question-fixture.png) · [Offline library](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## Start with an assignment
 
@@ -19,7 +19,7 @@ Android puts unfinished assignments, platform deadlines, remaining attempts and 
 
 - Zoom the original question image, edit LaTeX/question/solution notes, and explicitly request question-bound AI or recognition.
 - Read local materials offline; export/import backups through the native picker with a previous revision retained. Android has no desktop rich editor, crop tool or Word/PDF export.
-- Material 3 light/dark roles, phone safe areas and native controls; optional device-encrypted session restoration without saving passwords.
+- The 3.4.0 interface stays light across system themes, respects phone safe areas and keeps the save action visible while editing. Optional encrypted session restoration never saves passwords.
 
 For historical Windows tools, see the [user guide](docs/user-guide.md).
 

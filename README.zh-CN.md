@@ -9,9 +9,9 @@
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-<img src="docs/screenshots/android-3.3.2-native-dashboard-fixture.png" width="360" alt="Android 3.3.2 synthetic native task home">
+<img src="docs/screenshots/android-3.4.0-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home preview">
 
-Android 15 模拟器实际截图：加密合成会话恢复后的首页。夹具数据，不是真实课程或账号登录证明。
+Android 3.4.0 源码预览，使用 Flet 浏览器渲染器和合成数据。[登录](docs/screenshots/android-3.4.0-login-fixture.png) · [题目与解答](docs/screenshots/android-3.4.0-question-fixture.png) · [本地资料](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## 从当前作业开始
 
@@ -19,7 +19,7 @@ Android 首页优先显示未完成作业、平台截止日期、剩余次数与
 
 - 原图缩放、可编辑 LaTeX/题面与解答笔记、围绕当前题目的显式 AI/识别操作。
 - 本地资料离线阅读，原生文件选择器导出/导入备份，保留前一版；不包含桌面富文本、裁剪或 Word/PDF 导出。
-- Material 3 明暗主题、手机安全区域与原生控件；可选设备加密会话恢复，密码不保存。
+- 3.4.0 始终使用浅色界面，留出手机安全区域，编辑笔记时保存按钮常驻底部。可选设备加密会话恢复，不保存密码。
 
 Windows 历史版功能见[使用说明](docs/user-guide.md)。
 

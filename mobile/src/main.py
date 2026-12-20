@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """LGXT Assistant · Android (Flet)
 
-移动端 v3.2.0：
+移动端：
 - SafeArea 顶栏：不遮挡系统状态栏/刘海，顶栏加高、触控友好
 - 视图栈导航：手机返回键返回上一级菜单；在根级菜单双击返回才退出
 - 与桌面版共用同一套 API 语义（相同 endpoint/参数与 (ok, data) 结构）
@@ -24,6 +24,7 @@ try:
     from .local_store import LocalStore
     from .session_state import SessionVault, encode_session, restore_session
     from .study_overview import overview
+    from . import appearance as ui_style
 except ImportError:
     from lgxt_transport import (
         APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
@@ -33,33 +34,26 @@ except ImportError:
     from local_store import LocalStore
     from session_state import SessionVault, encode_session, restore_session
     from study_overview import overview
+    import appearance as ui_style
 
 LOGIN_TIMEOUT = 20
-APP_VERSION = '3.3.3'
+APP_VERSION = '3.4.0'
 
-COLORS = getattr(ft, 'Colors', None) or getattr(ft, 'colors')
-ICONS = getattr(ft, 'Icons', None) or getattr(ft, 'icons')
-
-BG = COLORS.SURFACE
-SURFACE = COLORS.SURFACE_CONTAINER_LOW
-SURFACE_2 = COLORS.SECONDARY_CONTAINER
-LINE = COLORS.OUTLINE_VARIANT
-FG = COLORS.ON_SURFACE
-MUTED = COLORS.ON_SURFACE_VARIANT
-DIM = COLORS.ON_SURFACE_VARIANT
-PRIMARY = COLORS.PRIMARY
-CYAN = COLORS.PRIMARY
-WARN = COLORS.ON_SURFACE_VARIANT
-ERR = COLORS.ERROR
+ICONS = ft.Icons
+BG = ui_style.PAPER
+FG = ui_style.INK
+MUTED = ui_style.MUTED
+PRIMARY = ui_style.PRIMARY
+WARN = ui_style.WARNING
+ERR = ui_style.ERROR
 
 
 def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     local_store = storage if storage is not None else LocalStore()
     page.title = 'LGXT Assistant'
     page.bgcolor = BG
-    page.theme_mode = ft.ThemeMode.SYSTEM
-    page.theme = ft.Theme(color_scheme_seed='#2563A6', use_material3=True)
-    page.dark_theme = ft.Theme(color_scheme_seed='#2563A6', use_material3=True)
+    page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ui_style.light_theme()
     page.padding = 0
     page.spacing = 0
 
@@ -138,9 +132,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             stop_ai()
     page.on_app_lifecycle_state_change = lifecycle
 
-    def snack(msg, color=CYAN):
+    def snack(msg, color=PRIMARY):
         notice = ft.SnackBar(
-            content=ft.Text(msg, color=FG), bgcolor=SURFACE_2,
+            content=ft.Text(msg, color=BG), bgcolor=color, close_icon_color=BG,
             behavior=ft.SnackBarBehavior.FLOATING, show_close_icon=True)
         page.show_dialog(notice)
         page.update()
@@ -170,15 +164,12 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             workers.guard_epoch = None
             workers.guard_view = None
 
-    def card(content, padding=16, bg=SURFACE):
-        return ft.Container(
-            content=content, bgcolor=bg, padding=padding, border_radius=12,
-            margin=ft.Margin.only(bottom=8))
-
-    def loading(text='SYNCING ...'):
-        return ft.Column([ft.ProgressRing(width=22, height=22, color=PRIMARY),
-                          ft.Text(text, color=MUTED, size=14)],
-                         horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10)
+    def loading(text):
+        return ft.Container(ft.Column([
+            ft.ProgressRing(width=26, height=26, stroke_width=3, color=PRIMARY),
+            ft.Text(text, color=MUTED, size=15)],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=16),
+            padding=ft.Padding.only(top=40))
 
     def exit_app():
         for fn in ('window_destroy', 'window_close'):
@@ -206,55 +197,69 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     page.on_view_pop = pop_view
 
     def make_view(route, title, subtitle, controls, show_nav=False, show_back=False,
-                  on_back=None, nav_index=0):
+                  on_back=None, nav_index=0, footer=None):
         def back_click(_e=None):
             if on_back:
                 on_back()
             else:
                 pop_view()
 
-        header_left = []
+        gutter = ui_style.GUTTER
+        header = []
         if show_back:
-            header_left.append(ft.IconButton(icon=ICONS.ARROW_BACK, icon_color=CYAN,
-                                             icon_size=24, width=48, height=48,
-                                             tooltip='返回', on_click=back_click))
-        header_left.append(ft.Column([
-            ft.Text('理工学堂 · 作业助手', color=PRIMARY, size=13, weight=ft.FontWeight.BOLD),
-            ft.Text(title, color=FG, size=20, weight=ft.FontWeight.BOLD),
-            ft.Text(subtitle, color=DIM, size=14) if subtitle else ft.Container(height=0),
-        ], spacing=1, expand=True))
+            header.append(ft.IconButton(icon=ICONS.ARROW_BACK, icon_color=FG,
+                                        icon_size=24, width=48, height=48,
+                                        tooltip='返回', on_click=back_click))
+        title_lines = [ft.Text(title, color=FG, size=22 if show_back else 28,
+                               weight=ft.FontWeight.BOLD, max_lines=2,
+                               overflow=ft.TextOverflow.ELLIPSIS)]
+        if subtitle:
+            title_lines.append(ft.Text(subtitle, color=MUTED, size=14))
+        header.append(ft.Column(title_lines, spacing=3, expand=True))
 
-        warning = ft.Text(INSECURE_WARNING, color=ERR, size=14) if api.insecure and api.allow_insecure else None
-        header = ft.Container(
-            content=ft.Row(header_left, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=SURFACE, padding=ft.Padding.only(left=8, right=16, top=10, bottom=12),
-            border=ft.Border.only(bottom=ft.BorderSide(1, LINE)))
-
-        column_controls = [header]
+        # The login introduction scrolls with the form when the keyboard opens.
+        column_controls = []
+        if title:
+            column_controls.append(ft.Container(
+                ft.Row(header, spacing=3), padding=ft.Padding.only(
+                    left=5 if show_back else gutter, right=gutter,
+                    top=10 if show_back else 20, bottom=12)))
         if getattr(api, 'fixture', False):
-            column_controls.append(ft.Text('Fixture · 合成数据验收，未连接真实平台', color=WARN, size=14))
-        if warning:
-            column_controls.append(ft.Container(warning, padding=ft.Padding.symmetric(horizontal=16, vertical=8), bgcolor=COLORS.ERROR_CONTAINER))
-        column_controls.append(ft.Container(ft.Column(controls, scroll=ft.ScrollMode.AUTO,
-                                                          spacing=10, expand=True),
-                                                expand=True, padding=ft.Padding.only(
-                                                    left=16, right=16, top=14, bottom=14)))
-        nav = None
+            column_controls.append(ft.Container(
+                ft.Text('Fixture · 合成数据验收，未连接真实平台', color=WARN, size=13),
+                padding=ft.Padding.symmetric(horizontal=gutter, vertical=6)))
+        if api.insecure and api.allow_insecure:
+            column_controls.append(ft.Container(
+                ft.Text(INSECURE_WARNING, color=ERR, size=14), bgcolor=ui_style.ERROR_TINT,
+                padding=ft.Padding.symmetric(horizontal=gutter, vertical=8)))
+        column_controls.append(ft.Container(
+            ft.Column(controls, scroll=ft.ScrollMode.AUTO, spacing=14, expand=True,
+                      horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
+            expand=True, padding=ft.Padding.only(left=gutter, right=gutter, top=12, bottom=12)))
+        if footer is not None:
+            column_controls.append(ft.Container(
+                footer, bgcolor=BG, padding=ft.Padding.symmetric(horizontal=gutter, vertical=8)))
         if show_nav:
-            nav = ft.NavigationBar(
-                selected_index=nav_index, bgcolor=SURFACE, indicator_color=SURFACE_2,
+            column_controls.append(ft.NavigationBar(
+                selected_index=nav_index, bgcolor=BG, indicator_color=ui_style.TINT, elevation=0,
                 destinations=[
-                    ft.NavigationBarDestination(icon=ICONS.DASHBOARD_OUTLINED, label='待办'),
-                    ft.NavigationBarDestination(icon=ICONS.SCHOOL_OUTLINED, label='课程'),
-                    ft.NavigationBarDestination(icon=ICONS.FOLDER_OUTLINED, label='本地资料'),
-                    ft.NavigationBarDestination(icon=ICONS.SETTINGS_OUTLINED, label='设置'),
-                ], on_change=lambda e: switch_tab(int(e.control.selected_index)))
-            column_controls.append(nav)
+                    ft.NavigationBarDestination(icon=ICONS.FACT_CHECK_OUTLINED,
+                                                selected_icon=ICONS.FACT_CHECK_ROUNDED, label='待办'),
+                    ft.NavigationBarDestination(icon=ICONS.SCHOOL_OUTLINED,
+                                                selected_icon=ICONS.SCHOOL_ROUNDED, label='课程'),
+                    ft.NavigationBarDestination(icon=ICONS.FOLDER_OUTLINED,
+                                                selected_icon=ICONS.FOLDER_ROUNDED, label='本地资料'),
+                    ft.NavigationBarDestination(icon=ICONS.SETTINGS_OUTLINED,
+                                                selected_icon=ICONS.SETTINGS_ROUNDED, label='设置'),
+                ], on_change=lambda e: switch_tab(int(e.control.selected_index))))
 
-        body = ft.Column(column_controls, spacing=0, expand=True)
-        # SafeArea：自动避让手机状态栏/刘海，顶栏不会被遮挡
-        safe = ft.SafeArea(content=body, expand=True)
-        return ft.View(route=route, controls=[safe], padding=0, bgcolor=BG)
+        body = ft.Column(column_controls, spacing=0, expand=True,
+                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH, max_width=680)
+        canvas = ft.Container(
+            ft.SafeArea(content=body, expand=True), expand=True, alignment=ft.Alignment.TOP_CENTER,
+            gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER,
+                                       colors=['#EAF1FF', BG], stops=[0, .36]))
+        return ft.View(route=route, controls=[canvas], padding=0, bgcolor=BG)
 
     def show(view):
         """根级切换：清空视图栈，仅保留当前根视图。"""
@@ -308,16 +313,15 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         pop_view()
 
     # ---------------- 登录 ----------------
-    user_field = ft.TextField(label='账号', bgcolor=SURFACE,
-                              text_size=16, color=FG,
-                              autofill_hints=ft.AutofillHint.USERNAME,
-                              text_input_action=ft.TextInputAction.NEXT)
-    pass_field = ft.TextField(label='密码', password=True, can_reveal_password=True,
-                              bgcolor=SURFACE, text_size=16, color=FG,
-                              autofill_hints=ft.AutofillHint.PASSWORD,
-                              enable_ime_personalized_learning=False,
-                              autocorrect=False, enable_suggestions=False,
-                              on_submit=lambda e: do_login())
+    user_field = ui_style.field('账号', prefix_icon=ICONS.PERSON_OUTLINE_ROUNDED,
+                                autofill_hints=ft.AutofillHint.USERNAME,
+                                text_input_action=ft.TextInputAction.NEXT)
+    pass_field = ui_style.field('密码', prefix_icon=ICONS.LOCK_OUTLINE_ROUNDED,
+                                password=True, can_reveal_password=True,
+                                autofill_hints=ft.AutofillHint.PASSWORD,
+                                enable_ime_personalized_learning=False,
+                                autocorrect=False, enable_suggestions=False,
+                                on_submit=lambda e: do_login())
     remember_session = ft.Checkbox(label='在此设备恢复会话（加密保存，不保存密码）', value=True,
                                    visible=vault is not None)
     def store_http_compat(enabled):
@@ -334,7 +338,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if getattr(api, 'insecure', False):
             api.allow_insecure = bool(insecure_opt.value)
 
-    insecure_opt = ft.Checkbox(label='理解风险，允许明文 HTTP', value=False, on_change=http_compat_changed)
+    insecure_opt = ft.Checkbox(label='理解风险，允许明文 HTTP', value=False,
+                               visible=api.insecure, on_change=http_compat_changed)
     try:
         insecure_opt.value = local_store.get('lgxt.http_compat') is True
     except Exception:
@@ -348,20 +353,28 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         except Exception:
             logging.warning('Local mobile storage unavailable')
         controls = [
-            ft.Text('从当前作业开始', color=FG, size=26, weight=ft.FontWeight.BOLD),
-            ft.Text('输入理工学堂账号以建立会话', color=MUTED, size=13),
-            ft.Text('平台 HTTPS 尚未验证。兼容模式会暴露账号、密码和成绩传输。', color=ERR, size=14)
-                if api.insecure else ft.Text('使用配置的平台安全连接', color=MUTED, size=14),
-            card(ft.Column([ft.AutofillGroup(ft.Column([user_field, pass_field], spacing=16)),
-                            insecure_opt, remember_session,
-                            ft.Button('登录理工学堂', on_click=do_login,
-                                              bgcolor=PRIMARY, color=COLORS.ON_PRIMARY,
-                                              height=52)], spacing=14)),
-            ft.Text(err, color=ERR, size=14) if err else ft.Container(height=0),
-            ft.Text(getattr(local_store, 'warning', ''), color=ERR, size=14),
-            ft.TextButton('离线打开本地资料', on_click=lambda e: (cancel_login(), show_library())),
+            ft.Container(ui_style.brand(), padding=ft.Padding.only(top=16, bottom=12)),
+            ft.Column([ft.Text('从当前作业开始', color=FG, size=29, weight=ft.FontWeight.BOLD),
+                       ft.Text('登录后查看课程、截止日期与学习进度', color=MUTED, size=15)], spacing=6),
+            ft.Container(ft.AutofillGroup(ft.Column(
+                [user_field, pass_field], spacing=14, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)),
+                padding=ft.Padding.only(top=10)),
         ]
-        show(make_view('/login', '登录', '继续学习，从当前作业开始', controls))
+        if api.insecure:
+            controls.append(ui_style.notice('平台 HTTPS 尚未验证。兼容模式会明文传输账号、密码和成绩。'))
+        else:
+            controls.append(ft.Row([ft.Icon(ICONS.VERIFIED_USER_OUTLINED, size=18, color=ui_style.SUCCESS),
+                                    ft.Text('使用配置的平台安全连接', color=ui_style.SUCCESS, size=14, expand=True)]))
+        controls.append(ft.Column([insecure_opt, remember_session], spacing=0))
+        for message in (err, getattr(local_store, 'warning', '')):
+            if message:
+                controls.append(ui_style.notice(message, error=True))
+        controls.extend([
+            ft.Button('登录理工学堂', on_click=do_login, min_height=54),
+            ft.TextButton('离线打开本地资料', icon=ICONS.FOLDER_OPEN_ROUNDED, min_height=48,
+                          on_click=lambda e: (cancel_login(), show_library())),
+        ])
+        show(make_view('/login', '', '', controls))
 
     def do_login(_e=None):
         if state.get('login_pending'):
@@ -409,16 +422,15 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         state['login_pending'] = True
         state['login_started'] = time.time()
         connecting = [
-            loading('CONNECTING ...'),
-            ft.Text('正在连接理工学堂服务器，请稍候', color=MUTED, size=14),
+            loading('正在连接理工学堂…'),
             ft.Row([
-                ft.Button('取消', bgcolor=SURFACE_2, color=FG,
+                ft.Button('取消', bgcolor=ui_style.TINT, color=FG,
                                   on_click=lambda e: cancel_login()),
-                ft.Button('重试', bgcolor=PRIMARY, color=COLORS.ON_PRIMARY,
+                ft.Button('重试', bgcolor=PRIMARY, color=BG,
                                   on_click=lambda e: cancel_login()),
             ], alignment=ft.MainAxisAlignment.CENTER, spacing=12),
         ]
-        show(make_view('/login', '登录', 'CONNECTING ...', connecting))
+        show(make_view('/login', '登录', '', connecting))
         username = user_field.value.strip()
         password = pass_field.value
         pass_field.value = ''
@@ -489,8 +501,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
     # ---------------- 仪表盘 ----------------
     def show_dashboard():
-        show(make_view('/dashboard', '学习待办', '按截止日期安排下一步',
-                       [loading(f'LOADING DASHBOARD ... {DASHBOARD_DEADLINE_SECONDS}s 内结束')],
+        show(make_view('/dashboard', '学习待办', '按截止时间排序',
+                       [loading(f'正在读取作业 · {DASHBOARD_DEADLINE_SECONDS} 秒内结束')],
                        show_nav=True, nav_index=0))
         op = uuid.uuid4().hex
         with view_lock:
@@ -650,18 +662,26 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         def open_task(course, work):
             state['course'] = course
             open_questions(work)
+        summary = f'已加载作业完成 {done} 项，共 {total} 项'
+        if failed:
+            summary += f'；{failed} 门课程未加载，不能视为全部完成'
         controls = [
-            ft.Text(f'{len(pending)} 项未完成', color=FG, size=28, weight=ft.FontWeight.BOLD),
-            ft.Text(f'{courses} 门课程 · 已加载作业 {done}/{total} 已完成', color=MUTED, size=14),
+            ft.Row([
+                ft.Column([
+                    ft.Text(f'{len(pending)} 项未完成', color=PRIMARY, size=34, weight=ft.FontWeight.BOLD),
+                    ft.Text(f'{courses} 门课程 · 已加载作业 {done}/{total} 已完成', color=MUTED, size=14),
+                ], spacing=4, expand=True),
+                ui_style.symbol(ICONS.EVENT_AVAILABLE_ROUNDED if pending or failed or not total
+                                else ICONS.TASK_ALT_ROUNDED, size=56),
+            ]),
             ft.ProgressBar(
-                value=None if failed or not total else done / total,
-                semantics_label=(
-                    f'已加载作业完成 {done} 项，共 {total} 项；{failed} 门课程未加载，不能视为全部完成'
-                    if failed else f'已加载作业完成 {done} 项，共 {total} 项')),
+                value=done / total if total else 0, bar_height=7, visible=bool(total) and not failed,
+                color=PRIMARY, bgcolor=ui_style.TINT, border_radius=6,
+                semantics_label=summary),
         ]
         if failed:
-            controls.append(ft.Text(
-                f"{failed} 门课程暂未加载，以下统计不完整，不能视为全部完成。", color=ERR, size=14))
+            controls.append(ui_style.notice(
+                f"{failed} 门课程暂未加载，统计不完整，不能视为全部完成。", error=True))
             for failure in result.get('failures', []):
                 label = failure.get('courseName') or str(failure.get('courseId'))
                 controls.append(ft.Text(f"{label}：{failure.get('message', '加载失败')}", color=ERR, size=13))
@@ -669,7 +689,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     f"重试 {label}",
                     on_click=lambda e, cid=failure.get('courseId'): retry_course(cid),
                     min_height=48))
-        controls.append(ft.Text('接下来要完成', color=FG, size=20, weight=ft.FontWeight.BOLD))
+        controls.append(ui_style.heading('接下来要完成'))
         for course, work in pending:
             deadline = work.get('expireTime') or '平台未提供'
             attempts = '剩余次数未知'
@@ -680,10 +700,13 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 except (ValueError, TypeError):
                     pass
             controls.append(ft.ListTile(
-                title=ft.Text(work.get('workName', '未命名作业'), size=16, color=FG),
+                content_padding=ft.Padding.symmetric(vertical=4),
+                leading=ui_style.symbol(ICONS.EVENT_NOTE_ROUNDED, color=ui_style.SUCCESS,
+                                        fill='#DFF6F1', size=40),
+                title=ft.Text(work.get('workName') or '未命名作业', size=17, weight=ft.FontWeight.W_600, color=FG),
                 subtitle=ft.Text(f"{course.get('courseName', '')}\n截止：{deadline} · {attempts}", size=14, color=MUTED),
-                is_three_line=True, min_height=88,
-                trailing=ft.Icon(ICONS.CHEVRON_RIGHT),
+                is_three_line=True, min_height=90, horizontal_spacing=12,
+                trailing=ft.Icon(ICONS.CHEVRON_RIGHT, color=MUTED, size=22),
                 on_click=lambda e, c=course, w=work: open_task(c, w)))
         if not pending:
             if failed:
@@ -693,14 +716,14 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             else:
                 conclusion = '暂无作业，进入课程查看或稍后刷新'
             controls.append(ft.Text(conclusion, color=MUTED, size=16))
-        controls.append(ft.OutlinedButton('刷新作业状态', on_click=lambda e: show_dashboard(), min_height=48))
-        show(make_view('/dashboard', '学习待办', '按截止日期安排下一步', controls,
+        controls.append(ft.OutlinedButton('刷新作业状态', icon=ICONS.REFRESH_ROUNDED, on_click=lambda e: show_dashboard(), min_height=48))
+        show(make_view('/dashboard', '学习待办', '按截止时间排序', controls,
                        show_nav=True, nav_index=0))
 
     # ---------------- 课程 ----------------
     def show_courses():
-        show(make_view('/courses', '课程', 'COURSES · 选择科目',
-                       [loading('LOADING COURSES ...')], show_nav=True, nav_index=1))
+        show(make_view('/courses', '课程', '选择课程查看作业',
+                       [loading('正在加载课程…')], show_nav=True, nav_index=1))
 
         def work():
             result = call_bounded(api.get_my_courses, seconds=12)
@@ -721,24 +744,28 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if err:
             controls.append(ft.Text(err, color=ERR, size=14))
         for course in courses:
-            entry = card(ft.Row([
-                ft.Column([ft.Text(course.get('courseName', ''), color=FG, size=16),
-                           ft.Text(f"#{course.get('courseId')}", color=DIM, size=14,
-                                   font_family='monospace')], spacing=2, expand=True),
-                ft.IconButton(icon=ICONS.CHEVRON_RIGHT, icon_color=CYAN, icon_size=26,
-                              on_click=lambda e, c=course: open_course_works(c)),
-            ]))
-            entry.on_click = lambda e, c=course: open_course_works(c)
+            entry = ft.Container(
+                ft.Row([
+                    ui_style.symbol(ICONS.AUTO_STORIES_OUTLINED),
+                    ft.Column([
+                        ft.Text(course.get('courseName', ''), color=FG, size=17, weight=ft.FontWeight.W_600),
+                        ft.Text(f"#{course.get('courseId')}", color=MUTED, size=14),
+                    ], spacing=4, expand=True),
+                    ft.IconButton(icon=ICONS.CHEVRON_RIGHT, icon_color=MUTED, width=48, height=48,
+                                  on_click=lambda e, c=course: open_course_works(c)),
+                ], spacing=12),
+                padding=ft.Padding.symmetric(vertical=10), ink=True, border_radius=14,
+                on_click=lambda e, c=course: open_course_works(c))
             controls.append(entry)
         if not courses and not err:
             controls.append(ft.Text('没有课程数据', color=MUTED, size=13))
-        show(make_view('/courses', '课程', 'COURSES · 选择科目', controls,
+        show(make_view('/courses', '课程', '选择课程查看作业', controls,
                        show_nav=True, nav_index=1))
 
     def open_course_works(course):
         state['course'] = course
-        push(make_view('/works', course.get('courseName', ''), 'ASSIGNMENTS · 作业列表',
-                       [loading('LOADING WORKS ...')], show_back=True,
+        push(make_view('/works', course.get('courseName', ''), '作业列表',
+                       [loading('正在加载作业…')], show_back=True,
                        on_back=lambda: back_to('/courses')))
 
         def work():
@@ -763,7 +790,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             ft.Text('该课程加载失败。其他已加载课程仍然可用。', color=MUTED, size=14),
             ft.Button('重试此课程', on_click=lambda e: open_course_works(course), min_height=48),
         ]
-        push(make_view('/works', course.get('courseName', ''), 'ASSIGNMENTS · 作业列表', controls,
+        push(make_view('/works', course.get('courseName', ''), '作业列表', controls,
                        show_back=True, on_back=lambda: back_to('/courses')))
 
     def render_works(works):
@@ -776,29 +803,31 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             if work.get('tryTimes') is None or work.get('times') is None:
                 status, color = '提交次数未知', MUTED
             elif grade is not None:
-                status, color = f'已完成 · {grade}', CYAN
+                status, color = f'已完成 · {grade}', ui_style.SUCCESS
             elif remaining <= 0:
                 status, color = '次数已用完', ERR
             elif remaining == 1:
                 status, color = '最后一次', WARN
             else:
                 status, color = f'剩余 {remaining}/{work.get("tryTimes", 0)} 次', PRIMARY
-            controls.append(card(ft.Column([
-                ft.Text(work.get('workName', ''), color=FG, size=15),
-                ft.Text(f"{status} · DUE {work.get('expireTime', 'N/A')}", color=color,
-                        size=14, font_family='monospace'),
-                ft.Button('查看题目', bgcolor=PRIMARY, color=COLORS.ON_PRIMARY, min_height=48,
-                                  on_click=lambda e, w=work: open_questions(w)),
-            ], spacing=8)))
+            controls.append(ft.Row([
+                ft.Column([
+                    ft.Text(work.get('workName') or '未命名作业', color=FG, size=17, weight=ft.FontWeight.W_600),
+                    ft.Text(status, color=color, size=14, weight=ft.FontWeight.W_600),
+                    ft.Text(f"截止：{work.get('expireTime') or '平台未提供'}", color=MUTED, size=14),
+                ], spacing=5, expand=True),
+                ft.Button('查看题目', bgcolor=ui_style.TINT, color=PRIMARY, min_height=48,
+                          on_click=lambda e, w=work: open_questions(w)),
+            ], spacing=12))
         push(make_view('/works', state['course'].get('courseName', ''),
-                       'ASSIGNMENTS · 作业列表', controls, show_back=True,
+                       '作业列表', controls, show_back=True,
                        on_back=lambda: back_to('/courses')))
 
     def open_questions(work):
         state['work'] = work
         return_route = page.views[-1].route if page.views else '/dashboard'
-        push(make_view('/questions', work.get('workName', ''), 'QUESTIONS · 题目',
-                       [loading('LOADING QUESTIONS ...')], show_back=True,
+        push(make_view('/questions', work.get('workName', ''), '题目列表',
+                       [loading('正在加载题目…')], show_back=True,
                        on_back=lambda: back_to(return_route)))
 
         def work_fn():
@@ -814,6 +843,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
     def render_questions(questions):
         controls = [ft.Text(f'共 {len(questions)} 题', color=MUTED, size=14)]
+        image_loaders = []
         for idx, q in enumerate(questions):
             image_holder = ft.Container(content=ft.Text('图片待加载', color=MUTED), on_click=lambda e, q=q: open_question_document(q))
             def fetch_image(q=q, holder=image_holder):
@@ -827,18 +857,23 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 ui(page.update)
             # Started after the new view is mounted, so navigation invalidation
             # does not invalidate the initial image request.
-            image_holder.data = fetch_image
-            img = image_holder
-            controls.append(card(ft.Column([
-                ft.Text(f"Q{idx + 1} · {q.get('name', 'N/A')}", color=FG, size=15),
-                ft.Text(f"ID {q.get('id', 'N/A')}", color=DIM, size=14, font_family='monospace'),
-                img,
-                ft.TextButton('查看原图 / 识别公式 / AI 分析', on_click=lambda e, q=q: open_question_document(q)),
-                ft.Text(f"答案：{q.get('answer', 'N/A')}", color=WARN, size=13),
-            ], spacing=8)))
+            image_loaders.append(fetch_image)
+            controls.append(ft.Column([
+                ft.Row([
+                    ui_style.symbol(ICONS.ASSIGNMENT_OUTLINED, size=38),
+                    ft.Column([
+                        ft.Text(f"第 {idx + 1} 题 · {q.get('name') or '未命名'}",
+                                color=FG, size=17, weight=ft.FontWeight.W_600),
+                        ft.Text(f"ID {q.get('id', 'N/A')}", color=MUTED, size=13),
+                    ], spacing=2, expand=True),
+                ]),
+                image_holder,
+                ft.TextButton('查看原图 / 识别公式 / AI 分析', min_height=48,
+                              on_click=lambda e, q=q: open_question_document(q)),
+                ft.Text(f"答案：{q.get('answer', 'N/A')}", color=ui_style.SUCCESS, size=15),
+            ], spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH))
 
-        grade_field = ft.TextField(label='成绩 0-100', value='100', width=150, height=52,
-                                   bgcolor=SURFACE, border_color=LINE, color=FG)
+        grade_field = ui_style.field('成绩 0-100', value='100', width=138)
 
         submitting = threading.Event()
         confirmation_lock = threading.Lock()
@@ -884,22 +919,18 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                                     actions=[ft.TextButton('取消', on_click=cancelled), ft.TextButton('确认提交', on_click=confirmed)])
             page.show_dialog(dialog)
 
-        controls.append(card(ft.Row([grade_field,
-                                     ft.Button('提交成绩', bgcolor=PRIMARY,
-                                                       color=COLORS.ON_PRIMARY, height=52,
-                                                       on_click=submit)], spacing=12, wrap=True)))
-        push(make_view('/questions', state['work'].get('workName', ''), 'QUESTIONS · 题目',
+        controls.append(ft.Row([grade_field,
+                                ft.Button('提交成绩', min_height=52, on_click=submit)],
+                               spacing=12, wrap=True))
+        push(make_view('/questions', state['work'].get('workName', ''), '题目列表',
                        controls, show_back=True, on_back=lambda: back_to('/works')))
-        for control in controls[:-1]:
-            if isinstance(control, ft.Container):
-                for item in control.content.controls:
-                    if isinstance(item, ft.Container) and callable(item.data):
-                        start_work(item.data)
+        for load_image in image_loaders:
+            start_work(load_image)
 
     ai_fields = {
-        'endpoint': ft.TextField(label='模型 HTTPS Endpoint（兼容接口）', value='https://api.openai.com/v1'),
-        'model': ft.TextField(label='模型 ID'),
-        'key': ft.TextField(label='API Key（仅本次会话）', password=True, can_reveal_password=True),
+        'endpoint': ui_style.field('模型 HTTPS Endpoint（兼容接口）', value='https://api.openai.com/v1'),
+        'model': ui_style.field('模型 ID'),
+        'key': ui_style.field('API Key（仅本次会话）', password=True, can_reveal_password=True),
     }
     vision = ft.Checkbox(label='我已核实此模型支持图片', value=False)
     attach_image = ft.Checkbox(label='发送当前题目原图（可关闭，仅发送文字）', value=True)
@@ -957,15 +988,33 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
     def show_library():
         documents = local_store.documents() if hasattr(local_store, 'documents') else {}
-        controls = [ft.Text('本机保存的题目与笔记，断网也可阅读。卸载前请导出备份。', color=MUTED),
-                    ft.Text(getattr(local_store, 'warning', ''), color=ERR),
-                    ft.Row([ft.TextButton('导出备份', on_click=export_backup), ft.TextButton('导入备份 / 恢复', on_click=import_backup)], wrap=True)]
-        for key, document in documents.items():
-            controls.append(card(ft.Column([
-                ft.Text(document.get('title', '本地题目'), weight=ft.FontWeight.BOLD),
-                ft.Text(document.get('workName', '') + ' · ' + document.get('updatedAt', ''), size=14, color=MUTED),
-                ft.TextButton('打开本地笔记', on_click=lambda e, d=document: open_question_document(None, saved=d))])))
-        if not documents: controls.append(ft.Text('尚无保存的资料', color=MUTED))
+        controls = [ft.Text('笔记保存在本机，断网也可阅读。卸载前请导出备份。', size=15, color=MUTED)]
+        if getattr(local_store, 'warning', ''):
+            controls.append(ui_style.notice(local_store.warning, error=True))
+        controls.extend([
+            ft.Row([
+                ft.TextButton('导出备份', icon=ICONS.FILE_UPLOAD_OUTLINED, min_height=48, on_click=export_backup),
+                ft.TextButton('导入备份 / 恢复', icon=ICONS.FILE_DOWNLOAD_OUTLINED, min_height=48, on_click=import_backup),
+            ], wrap=True, spacing=4),
+            ui_style.heading(f'我的笔记 · {len(documents)}'),
+        ])
+        for document in documents.values():
+            controls.append(ft.Row([
+                ui_style.symbol(ICONS.EDIT_NOTE_ROUNDED, fill='#DFF6F1', color=ui_style.SUCCESS),
+                ft.Column([
+                    ft.Text(document.get('title') or '本地题目', size=17, color=FG, weight=ft.FontWeight.W_600),
+                    ft.Text(' · '.join(filter(None, (document.get('workName'), document.get('updatedAt')))),
+                            size=14, color=MUTED),
+                    ft.TextButton('打开本地笔记', min_height=48,
+                                  on_click=lambda e, d=document: open_question_document(None, saved=d)),
+                ], spacing=4, expand=True)
+            ], vertical_alignment=ft.CrossAxisAlignment.START, spacing=12))
+        if not documents:
+            controls.append(ft.Column([
+                ui_style.symbol(ICONS.FOLDER_OPEN_ROUNDED, size=58),
+                ft.Text('尚无保存的资料', size=17, weight=ft.FontWeight.W_600, color=FG),
+                ft.Text('在题目页保存笔记，或从备份恢复。', size=14, color=MUTED),
+            ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12))
         if not state['username']:
             controls.append(ft.TextButton('返回登录', on_click=lambda e: show_login()))
         show(make_view('/library', '本地资料', '离线阅读 · 备份与恢复', controls, show_nav=bool(state['username']), nav_index=2))
@@ -986,13 +1035,13 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         except ValueError:
             snack('本地题目无效，原数据已保留；请从本地资料导入有效备份', ERR)
             return
-        corrected = ft.TextField(label='校正题面 / LaTeX 源码', value=d.get('correctedMarkdown', ''), multiline=True, min_lines=3, max_lines=8)
-        solution = ft.TextField(label='解答笔记（Markdown）', value=d.get('solutionMarkdown', ''), multiline=True, min_lines=4, max_lines=10)
-        question_input = ft.TextField(label='围绕此题追问', value='请逐步推导并说明公式适用条件', multiline=True)
+        corrected = ui_style.field('校正题面 / LaTeX 源码', value=d.get('correctedMarkdown', ''), multiline=True, min_lines=3, max_lines=8)
+        solution = ui_style.field('解答笔记（Markdown）', value=d.get('solutionMarkdown', ''), multiline=True, min_lines=4, max_lines=10)
+        question_input = ui_style.field('围绕此题追问', value='请逐步推导并说明公式适用条件', multiline=True)
         output = ft.Text('', selectable=True, color=FG)
-        latex = ft.TextField(label='识别 LaTeX（机器生成，请核对后应用）', multiline=True, min_lines=2)
+        latex = ui_style.field('识别 LaTeX（机器生成，请核对后应用）', multiline=True, min_lines=2)
         cancel = threading.Event()
-        save_status = ft.Text('本地内容已载入；编辑后请保存', color=MUTED, size=14)
+        save_status = ft.Text('编辑后请保存到本机', color=MUTED, size=13, expand=True)
         preview = ft.Text(corrected.value or '', selectable=True, color=FG)
         def save(_=None):
             try:
@@ -1001,14 +1050,17 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 if hasattr(local_store, 'save_document'): local_store.save_document(key, value)
                 else: local_store.set(key, value)
                 save_status.value = '已保存到本机 · ' + value['updatedAt']
+                save_status.color = ui_style.SUCCESS
                 page.update()
                 return True
             except Exception:
                 save_status.value = '保存失败；编辑内容仍在此页，请备份后重试'
+                save_status.color = ERR
                 snack(save_status.value, ERR)
                 return False
         def edited(_):
             save_status.value = '有未保存的修改'
+            save_status.color = WARN
             preview.value = corrected.value or ''
             page.update()
         corrected.on_change = solution.on_change = edited
@@ -1069,23 +1121,39 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             d['latex'] = latex.value or ''
             d['recognizedText'] = output.value
             corrected.value = output.value + '\n\n$$\n' + (latex.value or '') + '\n$$'
-            preview.value = corrected.value
-            page.update()
-        controls = [ft.Text('来源：' + d['courseName'] + ' / ' + d['workName'], color=MUTED),
-                    ft.Text('原图为来源；识别与解答可能有误。点击 AI 操作将题图、编辑内容发送到所配模型服务。', color=WARN, size=14)]
+            edited(None)
+
+        def append_reply(_):
+            solution.value = (solution.value or '') + '\n' + output.value
+            edited(None)
+
+        controls = [ft.Text('来源：' + d['courseName'] + ' / ' + d['workName'], color=MUTED, size=14)]
         if d.get('originalImage'):
-            controls.append(ft.Container(ft.InteractiveViewer(content=ft.Image(src=base64.b64decode(d['originalImage'].split(',',1)[1]), fit=ft.BoxFit.CONTAIN), min_scale=0.5, max_scale=5), height=260))
-        # Plain-text preview deliberately never fetches Markdown image URLs or
-        # interprets HTML/model-generated markup. Equations retain their source.
-        controls.extend([corrected, ft.Text('校正预览 · LaTeX 源码', size=14, color=MUTED), preview, solution,
-                         ft.ExpansionTile(title=ft.Text('模型设置（密钥仅本次会话）'), controls=[*ai_fields.values(),vision,attach_image]),
-                         question_input, ft.Button('使用 AI 分析此题', on_click=lambda e: run_ai(False)),
-                         ft.TextButton('图片转 LaTeX', on_click=lambda e: run_ai(True)),
-                         ft.TextButton('停止生成', on_click=stop_ai), output, latex,
-                         ft.TextButton('应用校正结果到题面', on_click=apply_recognition),
-                         ft.TextButton('将回复加入解答', on_click=lambda e: (setattr(solution,'value',(solution.value or '')+'\n'+output.value), page.update())),
-                         save_status, ft.Button('保存学习材料', on_click=save)])
-        push(make_view('/question-document', '题目与解答', '可缩放原图 · 校正 · 分析', controls, show_back=True))
+            image = ft.Image(src=base64.b64decode(d['originalImage'].split(',', 1)[1]), fit=ft.BoxFit.CONTAIN)
+            controls.append(ft.Container(ft.InteractiveViewer(
+                content=image, min_scale=0.5, max_scale=5), height=230))
+        # Keep the preview plain text. Never interpret HTML or fetch Markdown URLs.
+        controls.extend([
+            corrected, ft.Text('校正预览 · LaTeX 源码', size=14, color=MUTED), preview, solution,
+            ui_style.heading('题目分析'),
+            ui_style.notice('识别与解答可能有误。使用 AI 会将编辑内容和所选题图发送到配置的模型服务。'),
+            ft.ExpansionTile(
+                title=ft.Text('模型设置（密钥仅本次会话）', size=15),
+                leading=ft.Icon(ICONS.TUNE_ROUNDED, color=PRIMARY),
+                shape=ft.RoundedRectangleBorder(radius=16), collapsed_shape=ft.RoundedRectangleBorder(radius=16),
+                collapsed_bgcolor=ui_style.FIELD, tile_padding=ft.Padding.symmetric(horizontal=12),
+                controls=[ft.Column([*ai_fields.values(), vision, attach_image], spacing=12)]),
+            question_input,
+            ft.Button('使用 AI 分析此题', icon=ICONS.AUTO_AWESOME_OUTLINED, min_height=50,
+                      on_click=lambda e: run_ai(False)),
+            ft.Row([ft.TextButton('图片转 LaTeX', min_height=48, on_click=lambda e: run_ai(True)),
+                    ft.TextButton('停止生成', min_height=48, on_click=stop_ai)], wrap=True),
+            output, latex,
+            ft.Row([ft.TextButton('应用校正结果到题面', min_height=48, on_click=apply_recognition),
+                    ft.TextButton('将回复加入解答', min_height=48, on_click=append_reply)], wrap=True),
+        ])
+        save_bar = ft.Row([save_status, ft.Button('保存学习材料', min_height=50, on_click=save)], spacing=12)
+        push(make_view('/question-document', '题目与解答', '', controls, show_back=True, footer=save_bar))
 
     # ---------------- 设置 ----------------
     def show_settings():
@@ -1100,31 +1168,26 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 logging.warning('Mobile UI/storage operation unavailable')
 
         controls = [
-            card(ft.Column([
-                ft.Text('SYSTEM', color=DIM, size=14, font_family='monospace'),
-                ft.Text(f'API  {BASE_URL}', color=MUTED, size=14, selectable=True),
-                ft.Text(f'VERSION  {APP_VERSION}-android', color=MUTED, size=14),
-                ft.Text('LICENSE  AGPL-3.0-only · Styayur', color=MUTED, size=14),
-                ft.Text('AUTH  ' + ('token' if state['username'] else 'none'),
-                        color=MUTED, size=14),
-            ], spacing=8)),
-            card(ft.Column([
-                ft.Text('使用说明', color=DIM, size=14, font_family='monospace'),
-                ft.Text('· 课程 = 科目，作业 = 题目分组；点击课程进入作业，点击作业查看题目。',
-                        color=MUTED, size=14),
-                ft.Text('· 手机返回键：返回上一级菜单；根菜单连按两次返回退出。',
-                        color=MUTED, size=14),
-                ft.Text('· 支持课程作业、题图查看、公式校正和用户发起的 AI 分析；'
-                        'Word、PDF 导出请在桌面版使用。', color=MUTED, size=14),
-            ], spacing=8)),
-            ft.Checkbox(label='理解风险，允许明文 HTTP', value=bool(insecure_opt.value),
+            ui_style.brand(),
+            ft.Text(f'Android {APP_VERSION} Beta · AGPL-3.0-only · Styayur', color=MUTED, size=14),
+            ui_style.heading('连接与会话'),
+            ft.Row([
+                ft.Icon(ICONS.SHIELD_OUTLINED, size=22, color=PRIMARY),
+                ft.Text('会话已登录' if state['username'] else '未登录', size=16, color=FG),
+            ]),
+            ft.Text(f'平台地址  {BASE_URL}', color=MUTED, size=14, selectable=True),
+            ft.Checkbox(label='理解风险，允许明文 HTTP', value=bool(insecure_opt.value), visible=api.insecure,
                         on_change=lambda e: (setattr(insecure_opt, 'value', bool(e.control.value)),
                                              http_compat_changed(), logout(e))),
-            ft.Button('退出登录并清除设备会话', bgcolor=SURFACE_2, color=FG, min_height=48,
-                              on_click=logout),
+            ft.Text('更改此选项后需要重新登录。', size=14, color=MUTED, visible=api.insecure),
+            ui_style.heading('使用说明'),
+            ft.Text('在课程中选择作业和题目，查看原图、校正公式或使用 AI 分析。'
+                    '导出 Word 或 PDF 请使用桌面版。', color=MUTED, size=15),
+            ft.Text('按返回键回到上一级。在首页连按两次退出。', color=MUTED, size=15),
+            ft.Button('退出登录并清除设备会话', icon=ICONS.LOGOUT_ROUNDED,
+                      bgcolor=ui_style.ERROR_TINT, color=ERR, min_height=52, on_click=logout),
         ]
-        show(make_view('/settings', '设置', 'SETTINGS · 系统信息', controls,
-                       show_nav=True, nav_index=3))
+        show(make_view('/settings', '设置', '', controls, show_nav=True, nav_index=3))
 
     # ---------------- 启动 ----------------
     show_login()

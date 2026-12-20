@@ -271,7 +271,7 @@ def login(page):
     find(page, ft.TextField, label='账号').value = FIXTURE_USERNAME
     find(page, ft.TextField, label='密码').value = FIXTURE_PASSWORD
     find(page, ft.Button, text='登录理工学堂').on_click(None)
-    wait_for(lambda: page.views[-1].route == '/dashboard' and 'LOADING' not in page_texts(page))
+    wait_for(lambda: page.views[-1].route == '/dashboard' and '刷新作业状态' in page_texts(page))
 
 
 def open_settings(page):
@@ -304,7 +304,7 @@ def test_transient_refresh_keeps_session(dashboard, mode):
     assert '重试刷新' in page_texts(dashboard)
     assert '上次加载的' in page_texts(dashboard)
     open_settings(dashboard)
-    assert 'AUTH  token' in page_texts(dashboard)
+    assert '会话已登录' in page_texts(dashboard)
 
 
 def test_confirmed_auth_failure_returns_to_login(dashboard):
@@ -349,7 +349,7 @@ def test_navigation_during_refresh_discards_stale_dashboard(dashboard):
     DashboardClient.release.set()
     time.sleep(0.2)
     assert dashboard.views[-1].route == '/settings'
-    assert 'AUTH  token' in page_texts(dashboard)
+    assert '会话已登录' in page_texts(dashboard)
 
 
 def test_partial_failure_is_retryable_and_not_all_complete(dashboard):
