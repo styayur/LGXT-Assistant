@@ -2,16 +2,16 @@
 
 A task-focused assistant for handling assignments on 理工学堂, from submission and image-to-LaTeX to AI-assisted problem solving and export.
 
-**[Download Android 3.3.3 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
+**[Download Android 3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
 
 [中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-<img src="docs/screenshots/android-3.4.0-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home preview">
+<img src="docs/screenshots/android-3.4.0-native-dashboard-fixture.png" width="360" alt="Android 3.4.0 synthetic task home on the Android 15 emulator">
 
-Android 3.4.0 source preview with synthetic data in the Flet browser renderer. [Login](docs/screenshots/android-3.4.0-login-fixture.png) · [Editor](docs/screenshots/android-3.4.0-question-fixture.png) · [Offline library](docs/screenshots/android-3.4.0-library-fixture.png)
+Android 15 emulator with synthetic assignments. [Signed APK login screen](docs/screenshots/android-3.4.0-native-login.png) · [Editor preview](docs/screenshots/android-3.4.0-question-fixture.png) · [Offline library preview](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## Start with an assignment
 
@@ -39,7 +39,7 @@ Verify downloads against the published `SHA256SUMS.txt`. See [release channels](
 | --- | --- | --- |
 | Windows desktop | [v4.1.0 beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.1.0) | Windows 10/11 x64, WebView2; run the EXE or fully extract the portable ZIP and keep `_internal` beside its EXE |
 | Windows web | [v4.2.0-web beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.2.0-web) | Windows 10/11 x64; launch the Web EXE, retain its console, use its private loopback link in Edge/Chrome; no WebView2 needed |
-| Android | [v3.3.3 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android) | Android 7.0/API 24+, ARM64; x86_64 for emulation. Same durable certificate: install over 3.3.2; verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
+| Android | [v3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android) | Android 7.0/API 24+, ARM64; x86_64 for emulation. Same durable certificate: install over 3.3.3; verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
 
 New Windows asset names identify channel, version and platform; check every download against that release's `SHA256SUMS.txt`. No MSI or signing trust is claimed. Historical tags/assets remain unchanged, including an old Android asset attached to a web release; use [v3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1) only for historical Android reference.
 

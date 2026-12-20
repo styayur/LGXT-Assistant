@@ -1,6 +1,6 @@
 # Android 3.4.0 Beta
 
-This Beta targets an in-place upgrade from 3.3.3 Beta with the existing durable signing identity. Historical 3.2.0/3.2.1 requires backup and reinstall. When published, download only from the [v3.4.0-android Pre-release / Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android). Actions artifacts labeled test-only or fixture are not release builds.
+This Beta supports an in-place upgrade from 3.3.3 Beta with the existing durable signing identity. Historical 3.2.0/3.2.1 requires backup and reinstall. Download only from the [v3.4.0-android Pre-release / Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android). Actions artifacts labeled test-only or fixture are not release builds.
 
 The Beta requires Android 7.0/API 24 or later and ARM64. x86_64 is included for emulator testing; this does not establish phone compatibility. Package: `io.github.styayur.lgxt_assistant_mobile`; versionName: `3.4.0`; versionCode: `8`. Local document schema and exported backups remain version 1.
 
