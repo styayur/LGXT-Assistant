@@ -61,10 +61,10 @@ jobs:
         with:
           name: android-browser-renderer-synthetic
           path: |
-            docs/screenshots/android-3.3.2-*.png
+            docs/screenshots/android-3.4.0-*.png
             mobile-render.log
-              mobile-prefill-render.log
-              work/input-fidelity-browser/
+            mobile-prefill-render.log
+            work/input-fidelity-browser/
 
   python:
     runs-on: windows-latest
