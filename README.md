@@ -2,7 +2,7 @@
 
 A task-focused assistant for handling assignments on 理工学堂, from submission and image-to-LaTeX to AI-assisted problem solving and export.
 
-**[Download Android 3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
+**[Download Android 3.4.1 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.1-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
 
 [中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
 
@@ -19,7 +19,7 @@ Android puts unfinished assignments, platform deadlines, remaining attempts and 
 
 - Zoom the original question image, edit LaTeX/question/solution notes, and explicitly request question-bound AI or recognition.
 - Read local materials offline; export/import backups through the native picker with a previous revision retained. Android has no desktop rich editor, crop tool or Word/PDF export.
-- The 3.4.0 interface stays light across system themes, respects phone safe areas and keeps the save action visible while editing. Optional encrypted session restoration never saves passwords.
+- The 3.4 interface stays light across system themes, respects phone safe areas and keeps the save action visible while editing. Optional encrypted session restoration never saves passwords.
 
 For historical Windows tools, see the [user guide](docs/user-guide.md).
 
@@ -39,7 +39,7 @@ Verify downloads against the published `SHA256SUMS.txt`. See [release channels](
 | --- | --- | --- |
 | Windows desktop | [v4.1.0 beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.1.0) | Windows 10/11 x64, WebView2; run the EXE or fully extract the portable ZIP and keep `_internal` beside its EXE |
 | Windows web | [v4.2.0-web beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.2.0-web) | Windows 10/11 x64; launch the Web EXE, retain its console, use its private loopback link in Edge/Chrome; no WebView2 needed |
-| Android | [v3.4.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android) | Android 7.0/API 24+, ARM64; x86_64 for emulation. Same durable certificate: install over 3.3.3; verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
+| Android | [v3.4.1 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.1-android) | Android 7.0/API 24+, ARM64, with x86_64 for emulation. Emulator tests confirmed in-place upgrades from the official 3.3.2 and 3.4.0 Betas. Verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
 
 New Windows asset names identify channel, version and platform; check every download against that release's `SHA256SUMS.txt`. No MSI or signing trust is claimed. Historical tags/assets remain unchanged, including an old Android asset attached to a web release; use [v3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1) only for historical Android reference.
 

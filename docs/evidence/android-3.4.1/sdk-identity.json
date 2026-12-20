@@ -1,0 +1,27 @@
+{
+  "apk": "LGXT-Assistant-Android-v3.4.1.apk",
+  "sha256": "fb8e9c1e4115773bf4e49a5c8fc78fecf55bc53fbf5c5c6bf5583b8af9bd9049",
+  "certificateSha256": "0ec0084b65aff166d379206ca244ea54904511e95573b15fd2159bd4bd604114",
+  "debugTestOnly": false,
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "version": "3.4.1",
+  "versionCode": 9,
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "signatureVerified": true,
+  "fixture": false,
+  "appPayloadSha256": "c8b49caf576b94fae65c9dd496ba4e83c3016288ddd848ddcd003c355900561b",
+  "sdk": [
+    "sdkVersion:'24'",
+    "targetSdkVersion:'36'"
+  ],
+  "signatureSchemes": [
+    "v1",
+    "v2",
+    "v3"
+  ],
+  "jarCertificateEntry": "META-INF/CERT.RSA",
+  "sourceCommit": "83f2c29e8e1249d85bd56ee79e054136b76e9e80"
+}

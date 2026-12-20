@@ -1,5 +1,18 @@
 # Verification record
 
+## Android 3.4.1 Beta · 20 December 2026 UTC
+
+[Public release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.1-android) · [Installation and backups](android-beta.md) · [Release notes](releases/v3.4.1-android.md)
+
+[PR #91](https://github.com/styayur/LGXT-Assistant/pull/91) merged at `83f2c29e8e1249d85bd56ee79e054136b76e9e80`. The [signed build](https://github.com/styayur/LGXT-Assistant/actions/runs/50643862209) and [publisher](https://github.com/styayur/LGXT-Assistant/actions/runs/50646666771) verified version code 9, the unchanged certificate and the new `META-INF/CERT.RSA` entry. [Independent SDK verification](evidence/android-3.4.1/sdk-identity.json) and the [seven published hashes](evidence/android-3.4.1/publication.json) identify APK SHA-256 `fb8e9c1e4115773bf4e49a5c8fc78fecf55bc53fbf5c5c6bf5583b8af9bd9049`.
+
+| Public starting APK | x86_64 emulator | Result |
+| --- | --- | --- |
+| [3.3.2](evidence/android-3.4.1/upgrade-from-3.3.2.json) | Android 16 | Direct update retained a synthetic note and passed native backup and restore. |
+| [3.4.0](evidence/android-3.4.1/upgrade-from-3.4.0.json) | Android 15 | Direct update retained a synthetic note. Backup, restore, password privacy and the historical 3.2.1 rejection passed. |
+
+All seven files downloaded again without GitHub credentials matched the signed build byte for byte. The public APK was 117,702,978 bytes and passed the v1, v2 and v3 signature checks and 16 KB alignment check. The public 3.3.2 and 3.4.0 packages already had valid signatures. The cause of a missing-certificate warning on vivo S30 and the outcome on that device remain unverified. No real accounts, live submissions, paid models or OCR accuracy were tested.
+
 ## Android 3.4.0 Beta · 20 December 2026
 
 [Public release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.4.0-android) · [Installation and backups](android-beta.md) · [Release notes](releases/v3.4.0-android.md)
