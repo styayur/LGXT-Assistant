@@ -68,6 +68,14 @@ def heading(title):
         padding=ft.Padding.only(top=10, bottom=2))
 
 
+def pill(text, color, fill):
+    """A quiet state label; deliberately not a banner and not an error colour by default."""
+    return ft.Container(
+        ft.Text(text, size=12, color=color, weight=ft.FontWeight.W_600),
+        padding=ft.Padding.symmetric(horizontal=9, vertical=4),
+        bgcolor=fill, border_radius=999)
+
+
 def notice(message, *, error=False):
     color = ERROR if error else WARNING
     return ft.Container(
