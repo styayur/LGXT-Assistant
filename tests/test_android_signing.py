@@ -21,12 +21,12 @@ def test_signing_credentials_fail_closed():
 
 
 def test_manifest_and_fixture_boundary():
-    info="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='9' versionName='3.4.1'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
+    info="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='10' versionName='3.5.0'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
     validate_badging(info)
     stale="package: name='io.github.styayur.lgxt_assistant_mobile' versionCode='6' versionName='3.3.2'\nsdkVersion:'24'\ntargetSdkVersion:'36'"
-    previous=info.replace("versionCode='9' versionName='3.4.1'","versionCode='7' versionName='3.3.3'")
-    last=info.replace("versionCode='9' versionName='3.4.1'","versionCode='8' versionName='3.4.0'")
-    for bad in [last,previous,info.replace("sdkVersion:'24'","sdkVersion:'23'"),info.replace("versionCode='9'","versionCode='3'"),stale,info+'\napplication-debuggable']:
+    previous=info.replace("versionCode='10' versionName='3.5.0'","versionCode='9' versionName='3.4.1'")
+    last=info.replace("versionCode='10' versionName='3.5.0'","versionCode='8' versionName='3.4.0'")
+    for bad in [last,previous,info.replace("sdkVersion:'24'","sdkVersion:'23'"),info.replace("versionCode='10'","versionCode='3'"),stale,info+'\napplication-debuggable']:
         with pytest.raises(ValueError):validate_badging(bad)
     for fixture in [False,True]:
         payload=io.BytesIO()
