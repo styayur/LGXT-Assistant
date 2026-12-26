@@ -1,0 +1,34 @@
+{
+  "verified": true,
+  "capturedAt": "2026-12-26",
+  "advisory": "GHSA-rr9w-vmjp-9cg9",
+  "aliases": ["CVE-2026-137940"],
+  "package": "pillow",
+  "pinnedVersion": "13.0.0",
+  "newestReleaseOnPyPI": "13.0.0",
+  "fixedReleaseAvailable": false,
+  "severity": "CVSS 4.0 AV:L/AC:H/AT:P/PR:N/UI:P — availability only",
+  "description": "PIL.ImageMath raises a hardware divide exception for INT32_MIN divided or modulo by -1, which a crafted mode-I TIFF can supply.",
+  "decision": "Maintainer-approved narrow exemption for this single advisory ID; no severity threshold, Bandit rule, npm audit or signature check was changed.",
+  "unreachableBecause": [
+    "No module in mobile/, desktop/, web_app.py, tasks.py, exporter.py, question_documents.py or scripts/ imports or calls ImageMath.",
+    "Image input accepts only PNG, JPEG and WebP after MIME equality checks; SVG and non-image responses are rejected.",
+    "The Android wheels are built without libtiff, so TIFF cannot be decoded on that channel."
+  ],
+  "auditRunBeforeExemption": "51812328031",
+  "auditOutputBeforeExemption": "Found 1 known vulnerability in 1 package | pillow 13.0.0 CVE-2026-137940",
+  "auditRunAfterExemption": "51870815584",
+  "auditCommandAfterExemption": "python -m pip_audit -r requirements.txt -r requirements-equations.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9",
+  "banditResult": "No issues identified; 0 lines skipped by #nosec; 0 issues suppressed by rule",
+  "ignoredAdvisoryCount": 1,
+  "exemptionSites": [
+    ".github/workflows/security.yml",
+    ".github/workflows/android-security.yml",
+    ".github/workflows/android-apk.yml (build and signing audit steps)",
+    "scripts/build_android_wheels.sh"
+  ],
+  "removeExemptionWhen": [
+    "Pillow ships a release containing python-pillow/Pillow#10641.",
+    "Any code path begins to use PIL.ImageMath or to decode TIFF."
+  ]
+}
