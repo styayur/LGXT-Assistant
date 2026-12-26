@@ -20,7 +20,7 @@ try:
         APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
         TIMEOUT_MESSAGE,
     )
-    from . import model_transport, question_documents, dashboard_scope, continuity, deadlines, notebook
+    from . import model_transport, question_documents, dashboard_scope, continuity, deadlines, notebook, study_views
     from .local_store import LocalStore
     from .session_state import SessionVault, encode_session, restore_session
     from .study_overview import (
@@ -35,7 +35,7 @@ except ImportError:
     )
     import model_transport
     import question_documents
-    import dashboard_scope, continuity, deadlines, notebook
+    import dashboard_scope, continuity, deadlines, notebook, study_views
     from local_store import LocalStore
     from session_state import SessionVault, encode_session, restore_session
     from study_overview import (
@@ -101,7 +101,6 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if response:
             threading.Thread(target=response.close, daemon=True).start()
 
-    dash_lock = threading.Lock()
     view_lock = threading.RLock()
 
     def start_work(fn):
@@ -127,13 +126,6 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             return method(*args, deadline=budget)
         return method(*args)
 
-    def claim_dash(op):
-        with dash_lock:
-            if state.get('dash_op') != op:
-                return False
-            state['dash_op'] = None
-            return True
-
     def leave_view():
         editor = state['editor']
         if editor and not editor.flush(close=True):
@@ -144,6 +136,10 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         return True
 
     def lifecycle(event):
+        if event.state == ft.AppLifecycleState.RESUME and page.views and page.views[-1].route == '/dashboard':
+            data = state.get('snapshot')
+            if data and time.time() - data['checked'] >= 300 and not state.get('login_pending'):
+                show_dashboard()
         if event.state in (ft.AppLifecycleState.PAUSE, ft.AppLifecycleState.HIDE, ft.AppLifecycleState.DETACH):
             stop_ai()
             if state['editor']:
@@ -543,6 +539,11 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         threading.Thread(target=watchdog, daemon=True).start()
 
     def cancel_login():
+        nonlocal notes, state_cache
+        if state['offline']:
+            notes = state_cache = local_store
+            state.update(username='', owner='', snapshot=None, offline=False, overview=None, courses=[],
+                         works_by_course={}, access_by_course={})
         state['login_id'] = None
         state['login_pending'] = False
         show_login('已取消登录；重试时请重新输入密码')
@@ -550,13 +551,15 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     # ---------------- 仪表盘 ----------------
     def activate_account(username, offline=False):
         """The home-page choice and confirmed access states belong to one account only."""
-        if state['username'] != username:
-            state['sync_failed'] = False
-            state.update(courses=[], works_by_course={}, access_by_course={}, overview=None, snapshot=None)
         nonlocal notes, state_cache
         owner = continuity.namespace(getattr(api, 'base_url', BASE_URL), username)
+        if state['owner'] != owner:
+            state['sync_failed'] = False
+            state.update(courses=[], works_by_course={}, access_by_course={}, overview=None, snapshot=None)
         state.update(username=username, owner=owner, offline=offline)
-        state['scope'] = dashboard_scope.load(local_store, username)
+        state['scope_account'] = (username if getattr(api, 'base_url', BASE_URL) == 'http://lgxt.wutp.com.cn/api'
+                                  else 'origin.' + owner)
+        state['scope'] = dashboard_scope.load(local_store, state['scope_account'])
         if isinstance(local_store, LocalStore):
             root = local_store.path.parent / 'accounts' / owner
             notes = LocalStore(root)
@@ -620,6 +623,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     return Outcome(False, '该课程尚未激活', kind=ACCESS_INACTIVE)
                 if course_id in cache:
                     return True, list(cache[course_id])
+            if (session['invalid'] or client is not api or
+                    getattr(workers, 'epoch', state['epoch']) != state['epoch']):
+                return Outcome(False, '请求已失效', kind='cancelled')
             if deadline.expired():
                 return Outcome(False, TIMEOUT_MESSAGE, kind='timeout', retryable=True)
             loaded = call_bounded(client.get_course_works, course_id, deadline=deadline)
@@ -655,9 +661,10 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if state['offline']:
             display_snapshot('会话尚未验证，网络恢复后可直接刷新')
             return
-        if not display_snapshot(busy=True) and state.get('overview'):
+        cached = display_snapshot(busy=True)
+        if not cached and state.get('overview'):
             render_dashboard(dict(state['overview'], cached=True), busy=True)
-        elif not state.get('overview'):
+        elif not cached:
             show(make_view('/dashboard', '学习待办', '按截止时间排序',
                            [loading(f'正在读取作业 · {DASHBOARD_DEADLINE_SECONDS} 秒内结束')],
                            show_nav=True, nav_index=0))
@@ -706,6 +713,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
     def rebuild_dashboard(*, force=(), seconds=12):
         """Apply a scope choice from the cached course data without a full refresh."""
+        if state['sync_failed'] and not state['offline']:
+            show_dashboard()
+            return
         if state['offline']:
             display_snapshot('会话尚未验证')
             return
@@ -756,9 +766,6 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             logging.warning('In-flight request cancellation failed')
         threading.Thread(target=previous.logout, daemon=True).start()
 
-    def drop_rejected_session(message):
-        retire_session(message or '登录状态已失效，请重新登录')
-
     def render_refresh_failure(message, stale_courses):
         state['sync_failed'] = True
         if display_snapshot('登录会话仍保留 · 上次加载的作业可能过期。' + message):
@@ -782,24 +789,6 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         """Retry only a course that genuinely failed inside the statistics scope."""
         rebuild_dashboard(force=(course_id,), seconds=14)
 
-    def dashboard_conclusion(result):
-        """One conclusion line that the loaded data can actually support."""
-        if result['failed']:
-            return '已加载部分不完整，不能视为全部完成'
-        if not result.get('scope_count'):
-            return '尚未选择要统计的课程，可在右上角筛选中选择。'
-        if not result['selected_count'] and result.get('inactive_count') == result.get('scope_count'):
-            return '所选课程尚未激活，暂无可统计的作业。'
-        if not result['total']:
-            return '暂无作业，进入课程查看或稍后刷新'
-        if not result['pending']:
-            uncounted = (result.get('scope_count', 0) - result['selected_count']
-                         - result.get('inactive_count', 0))
-            if result.get('excluded_count') or uncounted:
-                return '已加载作业均已完成，部分课程尚未统计。'
-            return '当前所选课程的作业均已完成。'
-        return ''
-
     def ics_action(pairs):
         owner = state['owner']
         async def export(_):
@@ -819,6 +808,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
     def refresh_action(_):
         if state['offline']:
             if not state.get('login_pending'):
+                state['login_pending'] = True
                 page.run_task(resume_saved_session)
         else:
             show_dashboard()
@@ -894,36 +884,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 collapsed_shape=ft.RoundedRectangleBorder(radius=16),
                 collapsed_bgcolor=ui_style.FIELD, tile_padding=ft.Padding.symmetric(horizontal=12),
                 controls=[ft.Column(details, spacing=12)]))
-        controls.append(ui_style.heading('接下来要完成'))
-        group = None
-        now = deadlines.datetime.now(deadlines.CAMPUS)
-        for course, work in pending:
-            name, relative = deadlines.describe(work.get('expireTime'), now)
-            if name != group:
-                controls.append(ft.Text(name, color=WARN if name == '已逾期' else PRIMARY, size=14))
-                group = name
-            deadline = work.get('expireTime') or '平台未提供'
-            attempts = '剩余次数未知'
-            if work.get('tryTimes') is not None and work.get('times') is not None:
-                try:
-                    remaining = max(0, int(work['tryTimes']) - int(work['times']))
-                    attempts = f'剩余 {remaining} 次' if remaining else '次数已用完，仍可查看题目'
-                except (ValueError, TypeError):
-                    pass
-            controls.append(ft.ListTile(
-                content_padding=ft.Padding.symmetric(vertical=4),
-                leading=ui_style.symbol(ICONS.EVENT_NOTE_ROUNDED, color=ui_style.SUCCESS,
-                                        fill='#DFF6F1', size=40),
-                title=ft.Text(work.get('workName') or '未命名作业', size=17, weight=ft.FontWeight.W_600, color=FG),
-                subtitle=ft.Text(f"{course.get('courseName', '')}\n截止：{deadline} · {relative}\n{attempts}", size=14, color=MUTED),
-                is_three_line=True, min_height=90, horizontal_spacing=12,
-                trailing=ft.IconButton(icon=ICONS.EVENT_OUTLINED, tooltip='导出此作业 ICS',
-                                       on_click=ics_action([(course, work)])),
-                on_click=lambda e, c=course, w=work: open_task(c, w)))
-        if not pending:
-            conclusion = ('缓存中无待办，当前平台状态未确认。' if cached else dashboard_conclusion(result))
-            if conclusion:
-                controls.append(ft.Text(conclusion, color=MUTED, size=16))
+        controls.extend(study_views.pending_rows(result, open_task, ics_action))
         if busy:
             controls.append(ft.Text('后台刷新中…', color=MUTED))
         else:
@@ -1026,7 +987,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
         def persist(_e=None):
             chosen = sorted(choice['selected'] & dashboard_scope.course_ids(courses))
-            if not dashboard_scope.save(local_store, state['username'], choice['mode'], chosen):
+            if not dashboard_scope.save(local_store, state['scope_account'], choice['mode'], chosen):
                 snack('统计范围未能保存', ERR)
                 return
             state['scope'] = dashboard_scope.normalize(
@@ -1174,36 +1135,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                        show_back=True, on_back=lambda: back_to('/courses')))
 
     def render_works(works, cached=False):
-        controls = [ft.Text('历史缓存 · 当前状态未验证', color=WARN)] if cached else []
-        if not works:
-            controls.append(ft.Text('该课程暂无作业', color=MUTED, size=13))
-        for work in works:
-            grade = work.get('grade')
-            try:
-                remaining = max(0, int(work.get('tryTimes')) - int(work.get('times')))
-            except (TypeError, ValueError, OverflowError):
-                remaining = None
-            if cached and grade is not None:
-                status, color = '缓存中已完成', MUTED
-            elif remaining is None:
-                status, color = '提交次数未知', MUTED
-            elif grade is not None:
-                status, color = f'已完成 · {grade}', ui_style.SUCCESS
-            elif remaining <= 0:
-                status, color = '次数已用完', ERR
-            elif remaining == 1:
-                status, color = '最后一次', WARN
-            else:
-                status, color = f'剩余 {remaining}/{work.get("tryTimes", 0)} 次', PRIMARY
-            controls.append(ft.Row([
-                ft.Column([
-                    ft.Text(work.get('workName') or '未命名作业', color=FG, size=17, weight=ft.FontWeight.W_600),
-                    ft.Text(status, color=color, size=14, weight=ft.FontWeight.W_600),
-                    ft.Text(f"截止：{work.get('expireTime') or '平台未提供'}", color=MUTED, size=14),
-                ], spacing=5, expand=True),
-                ft.Button('查看题目', bgcolor=ui_style.TINT, color=PRIMARY, min_height=48,
-                          on_click=lambda e, w=work: open_questions(w)),
-            ], spacing=12))
+        controls = study_views.work_rows(works, cached, open_questions)
         push(make_view('/works', state['course'].get('courseName', ''),
                        '作业列表', controls, show_back=True,
                        on_back=lambda: back_to('/courses')))
@@ -1404,48 +1336,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         if state['owner']:
             controls.append(ft.TextButton('返回账号资料' if legacy else '查看旧版及未归属资料',
                                           on_click=lambda e: show_library(not legacy)))
-        search = ui_style.field('搜索课程、题目或笔记')
-        mode = ft.Dropdown(value='最近编辑', options=[ft.DropdownOption(key=name) for name in
-                           ('最近编辑', '最近学习', '按课程', '收藏', '错题', '回收站')])
-        results = ft.Column(spacing=10)
-        def toggle(key):
-            try:
-                store.set(key, not store.get(key))
-                populate()
-            except (ValueError, OSError):
-                snack('资料状态未保存，请检查本地空间', ERR)
-
-        def populate(event=None):
-            rows = notebook.query(documents, store, (search.value or '').strip(), mode.value)
-            results.controls = [ui_style.heading(f'我的笔记 · {len(rows)}')]
-            for key, doc in rows:
-                trashed = mode.value == '回收站'
-                actions = []
-                if not trashed:
-                    actions.append(ft.TextButton('打开本地笔记', min_height=48,
-                                   on_click=lambda e, d=doc: open_question_document(None, saved=d, store=store)))
-                    for flag in ('收藏', '错题'):
-                        item = flag + '.' + key
-                        actions.append(ft.TextButton(('取消' if store.get(item) else '') + flag,
-                                       on_click=lambda e, k=item: toggle(k)))
-                if key not in recovered:
-                    actions.append(ft.TextButton('恢复' if trashed else '移入回收站',
-                                   on_click=lambda e, k='trash.' + key: toggle(k)))
-                results.controls.extend([
-                    ft.Text(('草稿 · ' if key in recovered else '') + (doc.get('title') or '本地题目'),
-                            size=17, weight=ft.FontWeight.W_600, color=FG),
-                    ft.Text(' · '.join(filter(None, (doc['courseName'], doc['workName'],
-                                                    doc.get('updatedAt', '')[:10]))), size=14, color=MUTED),
-                    ft.Row(actions, wrap=True, spacing=0)])
-            if not rows:
-                results.controls.append(ft.Text('尚无保存的资料' if not documents else '没有匹配的笔记', color=MUTED))
-            if event is not None:
-                page.update()
-        search.on_change = mode.on_select = populate
-        populate()
-        if documents:
-            controls.extend([search, mode])
-        controls.append(results)
+        controls.extend(study_views.library_rows(page, store, documents, recovered,
+                                               open_question_document, snack))
         if not state['username']:
             controls.append(ft.TextButton('返回登录', on_click=lambda e: show_login()))
         show(make_view('/library', '本地资料', '离线阅读 · 备份与恢复', controls, show_nav=bool(state['username']), nav_index=2))
@@ -1511,6 +1403,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         corrected.on_change = solution.on_change = edited
 
         def previous(_):
+            if editor.dirty:
+                snack('请先保存当前修改再恢复', WARN)
+                return
             try:
                 old = question_documents.validate_document(store.get(key + '.previous'))
                 if notebook.key_for(old) != key:
@@ -1701,7 +1596,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 if api.insecure and not insecure_opt.value:
                     show_login('已有设备会话；请先允许当前 HTTP 兼容模式后重新登录')
                     return
-                show(make_view('/login', '恢复会话', '正在向平台确认会话有效性', [
+                if not state['snapshot']:
+                    show(make_view('/login', '恢复会话', '正在向平台确认会话有效性', [
                     loading('正在验证会话…'),
                     ft.TextButton('取消并手动登录', on_click=lambda e: cancel_login()),
                     ft.TextButton('离线打开本地资料', on_click=lambda e: (cancel_login(), show_library())),
@@ -1714,6 +1610,9 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     await vault.forget()
                     candidate.logout()
                     retire_session('设备会话已过期或不适用于当前平台，请重新登录', forget=False)
+                    return
+                if state.get('login_id') != restore_id:
+                    candidate.logout()
                     return
                 activate_account(username, offline=True)
                 has_snapshot = display_snapshot('正在验证会话…', busy=True)

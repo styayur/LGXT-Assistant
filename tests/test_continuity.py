@@ -231,3 +231,50 @@ def test_wrong_machine_rejected_even_in_correct_abi_directory():
                 archive.writestr('lib/' + abi + '/' + name, b'\x7fELF\x02\x01' + bytes(12) + b'>\0')
     with zipfile.ZipFile(stream) as archive, pytest.raises(ValueError, match='ELF'):
         verify_native_libraries(archive)
+
+def test_library_repaints_after_marking_and_safe_delete(tmp_path):
+    store = LocalStore(tmp_path)
+    key = notebook.key_for(doc())
+    store.save_document(key, doc())
+    page = Page()
+    main(page, FixtureClient, store)
+    find(page, ft.TextButton, text='离线打开本地资料').on_click(None)
+    find(page, ft.TextButton, text='收藏').on_click(None)
+    assert find(page, ft.TextButton, text='取消收藏')
+    find(page, ft.TextButton, text='移入回收站').on_click(None)
+    assert '打开本地笔记' not in page_texts(page)
+    menu = find(page, ft.Dropdown)
+    menu.value = '回收站'
+    menu.on_select(SimpleNamespace(control=menu))
+    find(page, ft.TextButton, text='恢复').on_click(None)
+    assert store.get(key)['solutionMarkdown'] == 'first'
+    assert not LocalStore(tmp_path).get('trash.' + key)
+
+
+def test_long_idle_revalidates_without_clearing_visible_home(tmp_path, monkeypatch):
+    from test_android_network import login
+    class Client(FixtureClient):
+        started = threading.Event()
+        release = threading.Event()
+        calls = 0
+
+        def get_my_courses(self):
+            Client.calls += 1
+            if Client.calls > 1:
+                self.started.set()
+                self.release.wait(2)
+            return super().get_my_courses()
+
+    page = Page()
+    main(page, Client, LocalStore(tmp_path))
+    login(page)
+    existing = page.views[-1]
+    current = time.time()
+    monkeypatch.setattr(time, 'time', lambda: current + 301)
+    page.on_app_lifecycle_state_change(SimpleNamespace(state=ft.AppLifecycleState.RESUME))
+    assert Client.started.wait(1)
+    assert page.views[-1] is existing
+    assert 'Synthetic assignment' in page_texts(page) and '历史缓存' in page_texts(page)
+    Client.release.set()
+    wait_for(lambda: '刷新作业状态' in page_texts(page))
+    assert '平台数据' in page_texts(page) and page.views[-1] is existing
