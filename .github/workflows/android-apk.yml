@@ -88,7 +88,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install 'flet[cli]==1.1.4' 'oauthlib>=4.0.1,<5' pip-audit
-          python -m pip_audit -r mobile/requirements.txt
+          python -m pip_audit -r mobile/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
           # Match mobile/pyproject.toml and flet.version.flutter_version.
           python -c "import flet.version; assert flet.version.flutter_version == '3.47.9'"
 
@@ -385,7 +385,7 @@ jobs:
           python -m pip download --no-deps --index-url https://pypi.org/simple flet==1.1.4 -d build/android/input-source
           echo '5b561830fe4170fca52868865f4f4206a0c57340ccdc1e5424bebcff5e7beca0  build/android/input-source/flet-1.1.4-py3-none-any.whl' | sha256sum --check
           python -m pip install 'flet[cli]==1.1.4' 'oauthlib>=4.0.1,<5' pip-audit
-          python -m pip_audit -r mobile/requirements.txt
+          python -m pip_audit -r mobile/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
           python -c "import flet.version,importlib.metadata; assert importlib.metadata.version('flet')=='1.1.4'; assert flet.version.flutter_version=='3.47.9'"
           flutter --version --machine > build/android/input-source/flutter-version.json
           python - <<'PY'

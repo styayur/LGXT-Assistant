@@ -21,6 +21,14 @@ In insecure mode the React, legacy Tk and Flet interfaces display persistent war
 - Markdown does not execute raw HTML. KaTeX uses `trust:false`, `maxExpand:1000`, `maxSize:20`. Automatic remote chat images are blocked. Rich editor imports escape raw HTML, reject remote image links and strip pasted HTML images. Model output is untrusted; recognition accepts exactly `text` and `latex` strings.
 - File imports are explicit, bounded and local. Export IDs/names are cleaned to prevent path traversal. PDF markup escapes external question names and answers. Exports never fetch model-supplied image URLs.
 
+## Dependency advisory exemption (25 December 2026)
+
+`GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940` (published 2026-12-22) reports that Pillow `<=13.0.0` raises a hardware divide exception when `PIL.ImageMath` evaluates an integer division or modulo of `INT32_MIN` by `-1`, which a crafted mode-`I` TIFF can supply. CVSS 4.0 `AV:L/AC:H/AT:P/PR:N/UI:P` with availability impact only; no confidentiality or integrity impact. Upstream has the correction in python-pillow/Pillow#10641 but has not released it, and 13.0.0 remains the newest Pillow on PyPI, so no upgrade resolves the advisory.
+
+The vulnerable API is unreachable here: no module in `mobile/`, `desktop/`, `web_app.py`, `tasks.py`, `exporter.py`, `question_documents.py` or `scripts/` imports or calls `ImageMath`, no other Pillow module references it, and the image paths accept only PNG, JPEG and WebP after MIME equality checks while rejecting SVG and non-image responses. The Android wheels deliberately omit libtiff, so a TIFF cannot be decoded on that channel at all.
+
+Exactly this one advisory ID is therefore ignored in the four CI audit invocations (`.github/workflows/security.yml`, `.github/workflows/android-security.yml`, both `android-apk.yml` audit steps) and in `scripts/build_android_wheels.sh`. No other advisory is ignored, no severity threshold, Bandit rule, npm audit or signature check is changed, and no runtime security behaviour is altered. Remove the flag once Pillow ships a release containing the fix, or immediately if any code path begins to use `ImageMath` or to decode TIFF.
+
 ## Request and batch semantics
 
 Read-only POST endpoints are explicitly enumerated; they have at most two retries by default, configurable 0–3, exponential delay with jitter and bounded Retry-After handling. When Retry-After exceeds the supported waiting budget, return the rate limit without retrying early. Short-lived list caches suppress repeat requests. Question retrieval is sampling, not documented pagination; sequential collection is bounded and never promises a complete question bank.
