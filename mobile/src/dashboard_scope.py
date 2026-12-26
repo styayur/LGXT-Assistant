@@ -65,15 +65,6 @@ def save(store, username, mode, selected):
         return False
 
 
-def clear(store, username):
-    if store is None:
-        return
-    try:
-        store.remove(scope_key(username))
-    except Exception:
-        pass
-
-
 def course_ids(courses):
     """Stable identifiers, independent of display names and list order."""
     return {str(course.get('courseId')) for course in courses if course.get('courseId') is not None}

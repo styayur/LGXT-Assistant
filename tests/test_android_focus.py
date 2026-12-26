@@ -333,12 +333,16 @@ def test_rename_or_reorder_keeps_the_selection():
     assert dashboard_scope.wanted_ids(scope, reshuffled) == {'1', '2'}
 
 
-def test_clear_forces_automatic_on_next_start():
+def test_saving_automatic_mode_restores_the_default_effective_scope():
     store = DictStore()
-    dashboard_scope.save(store, 'alice', 'manual', ['1'])
-    dashboard_scope.clear(store, 'alice')
-    assert dashboard_scope.load(store, 'alice') == dashboard_scope.default()
-    dashboard_scope.clear(BrokenStore(), 'alice')
+    dashboard_scope.save(store, 'alice', 'manual', ['1', '2'])
+    assert dashboard_scope.wanted_ids(dashboard_scope.load(store, 'alice'), courses()) == {'1', '2'}
+    # 恢复自动 then 保存 persists automatic mode with the list that was on screen.
+    chosen = sorted({'1', '2'} & dashboard_scope.course_ids(courses()))
+    assert dashboard_scope.save(store, 'alice', 'auto', chosen) is True
+    scope = dashboard_scope.load(store, 'alice')
+    assert scope == {'version': 1, 'mode': 'auto', 'selected': ['1', '2']}
+    assert dashboard_scope.wanted_ids(scope, courses()) is None
 
 
 def test_initial_selection_excludes_known_unactivated_only():
