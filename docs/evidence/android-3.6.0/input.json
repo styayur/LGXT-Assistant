@@ -1,0 +1,36 @@
+{
+  "android": {
+    "sourceCommit": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+    "fixtureOnly": true,
+    "passed": true,
+    "apkSha256": "bc580aafe56e57b531a8f2c4b610922ede8b91c8d1d8a930f8edf095306008ce",
+    "cases": {
+      "adb-burst": true,
+      "adb-per-key": true,
+      "ime-commit-bulk": true,
+      "ime-commit-fast": true,
+      "ime-per-key": true,
+      "ime-compose": true,
+      "ime-context-paste": true,
+      "editor-menu-paste": true,
+      "negative-same-length-wrong": true,
+      "negative-duplicate": true,
+      "negative-truncated": true,
+      "ime-compose-cjk": true
+    }
+  },
+  "browser": {
+    "sourceCommit": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+    "fixtureOnly": true,
+    "passed": true,
+    "browser": "161.0.8219.4",
+    "cases": {
+      "empty-append25": true,
+      "empty-replace25": true,
+      "prefill-append25-rejected": true,
+      "prefill-click-type25-rejected": true,
+      "prefill-replace25": true,
+      "same-length-wrong25-rejected": true
+    }
+  }
+}

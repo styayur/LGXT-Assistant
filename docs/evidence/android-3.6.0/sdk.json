@@ -1,0 +1,31 @@
+{
+  "nativeLibraries": {
+    "arm64-v8a": 79,
+    "x86_64": 79
+  },
+  "apk": "LGXT-Assistant-Android-v3.6.0.apk",
+  "sha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "certificateSha256": "0ec0084b65aff166d379206ca244ea54904511e95573b15fd2159bd4bd604114",
+  "debugTestOnly": false,
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "version": "3.6.0",
+  "versionCode": 11,
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "signatureVerified": true,
+  "fixture": false,
+  "appPayloadSha256": "4fdb5cd951005e8c1a18b0a00939bb0b5ddbb0b621007555854edc9332324c34",
+  "sdk": [
+    "sdkVersion:'24'",
+    "targetSdkVersion:'36'"
+  ],
+  "signatureSchemes": [
+    "v1",
+    "v2",
+    "v3"
+  ],
+  "jarCertificateEntry": "META-INF/CERT.RSA",
+  "sourceCommit": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9"
+}

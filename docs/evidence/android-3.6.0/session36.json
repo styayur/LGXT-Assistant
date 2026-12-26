@@ -1,0 +1,38 @@
+{
+  "initial": {
+    "firstAssignmentMs": 826.91,
+    "validatedHomeMs": 826.91
+  },
+  "restarts": [
+    {
+      "firstAssignmentMs": 12.11,
+      "cacheMs": 12.11,
+      "validatedHomeMs": 530.8
+    },
+    {
+      "firstAssignmentMs": 12.44,
+      "cacheMs": 12.44,
+      "validatedHomeMs": 532.28
+    },
+    {
+      "firstAssignmentMs": 12.75,
+      "cacheMs": 12.75,
+      "validatedHomeMs": 529.27
+    },
+    {
+      "firstAssignmentMs": 6.6,
+      "cacheMs": 6.6,
+      "validatedHomeMs": 527.55
+    },
+    {
+      "firstAssignmentMs": 11.19,
+      "cacheMs": 11.19,
+      "validatedHomeMs": 529.52
+    }
+  ],
+  "medians": {
+    "firstAssignmentMs": 12.11,
+    "cacheMs": 12.11,
+    "validatedHomeMs": 529.52
+  }
+}

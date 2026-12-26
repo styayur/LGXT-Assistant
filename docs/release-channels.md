@@ -1,5 +1,9 @@
 # Release channels
 
+[Android 3.6.0 Beta · Continuity](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) remains a pre-release. The [Android guide](android-beta.md) covers backups and migration. See the [verification record](VERIFICATION.md) for signed upgrade paths.
+
+## Signing history
+
 **Android publication, 25 October 2026:** [v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) is published with a durable signing identity and a reinstall-required migration from historical 3.2.1. [Exact signed-APK/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538) and fresh draft/published asset verification passed. Source `e402b78e558cc763b0e1fad87991674bb8bc831f`. This status supersedes historical preparation/blocker statements below. See [installation/data migration](android-beta.md) and [signing custody](android-signing.md).
 
 LGXT Assistant uses channel-specific releases because desktop, Windows web, and Android do not share a version cadence.

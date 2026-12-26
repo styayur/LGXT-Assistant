@@ -1,0 +1,32 @@
+{
+  "initial": {
+    "firstAssignmentMs": 5063.9,
+    "validatedHomeMs": 5063.9
+  },
+  "restarts": [
+    {
+      "firstAssignmentMs": 532.64,
+      "validatedHomeMs": 532.64
+    },
+    {
+      "firstAssignmentMs": 705.9,
+      "validatedHomeMs": 705.9
+    },
+    {
+      "firstAssignmentMs": 593.52,
+      "validatedHomeMs": 593.52
+    },
+    {
+      "firstAssignmentMs": 551.3,
+      "validatedHomeMs": 551.3
+    },
+    {
+      "firstAssignmentMs": 580.51,
+      "validatedHomeMs": 580.51
+    }
+  ],
+  "medians": {
+    "firstAssignmentMs": 580.51,
+    "validatedHomeMs": 580.51
+  }
+}

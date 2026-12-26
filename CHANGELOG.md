@@ -1,11 +1,12 @@
 # Changelog
 
-## Android 3.6.0 Beta · Continuity (source)
+## Android 3.6.0 Beta · Continuity — 26 December 2026
 
 - Show a scoped, timestamped assignment snapshot before session revalidation. Keep cached rows separate from live completion and partial results.
 - Group deadlines in UTC+8 and export one assignment or the selected pending list as an ICS file.
 - Separate account libraries from unassigned schema-1 documents. Recover drafts and prior text, search, mark, restore and export Markdown.
 - Keep package and signer identity, versionCode 11. [Migration and limitations](docs/releases/v3.6.0-android.md).
+- [Published pre-release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) from `bd12450a5d5fd7e461766c3d45cdfa1f06350dc9`. The APK is 117,494,082 bytes with SHA-256 `475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e`. Verified upgrades from 3.5.0 and 3.3.2 on x86_64 emulators. [Evidence and limitations](docs/VERIFICATION.md).
 
 ## Unreleased
 
