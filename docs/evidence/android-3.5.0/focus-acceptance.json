@@ -128,7 +128,7 @@
   "screenshotSha256": {
     "android-3.5.0-focus-complete-fixture.png": "2241867f1c12e86dc74bfc0cceee01577e1589365b08b4687078ec634b2607cc",
     "android-3.5.0-focus-courses-fixture.png": "fade0194969be7a0dd801a4141cfc7efa7929a9c68ced3f025f3ea8d7b5a1770",
-    "android-3.5.0-focus-failure-fixture.png": "ae983bb22b4caa7438281eec98f1e844f89e949731107397a3925d8762d89b5b",
+    "android-3.5.0-focus-failure-fixture.png": "b28c903a030ee3cf1b032b955d250218b0d12780ac4fcc3b6004fc3dfb725f00",
     "android-3.5.0-focus-home-fixture.png": "369eb525cf5ba7589755fd366c4e4849dcefa8d95d73d87bf240be41322d67ff",
     "android-3.5.0-focus-inactive-detail-fixture.png": "48e05c55dacbe4966c9c31a18c6503ad0ac92903979e4a2819300ee91cef690f",
     "android-3.5.0-focus-partial-fixture.png": "92235edfd59e35152fc2f2708ba54f75e03a595da824549ee8f5fe5bccff5067",
@@ -163,5 +163,18 @@
     "real platform account login, live submissions and grades",
     "physical ARM64 devices and vendor keyboards",
     "paid AI providers and live OCR accuracy"
-  ]
+  ],
+  "runProcedure": "One freshly started preview_mobile.py server per stage, in the order home scope courses complete partial failure settings; a reused Flet session can leave the canvas busy and stall the next semantics read. .github/workflows/tests.yml runs the same loop in CI.",
+  "reRun": {
+    "headCommit": "9091169841ba949d43d70d33fec4bbee531070dd",
+    "capturedAt": "2026-12-26T00:33:23+00:00",
+    "result": "7 of 7 stages PASS again; the same phrases are asserted.",
+    "byteIdentical": 6,
+    "changes": [
+      "android-3.5.0-focus-failure-fixture.png replaced: the earlier committed capture showed the login screen instead of the aggregated-failure dashboard, so the published image did not match its assertions. The replacement shows 1 门所选课程暂未加载，统计不完整，不能视为全部完成。 with the expanded 查看未加载的课程 list (Gamma：网络错误) and a single 重试 Gamma affordance.",
+      "android-3.5.0-focus-partial-fixture.png re-rendered 152 bytes apart with identical content; the original was kept.",
+      "android-3.5.0-focus-settings-fixture.png re-rendered with headless font-fallback tofu for 窃/篡/筛; the original, which renders every glyph, was kept."
+    ],
+    "assertionsUnchanged": true
+  }
 }
