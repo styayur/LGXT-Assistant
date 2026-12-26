@@ -49,7 +49,7 @@ public final class FidelityIme extends InputMethodService {
                 String text = encoded == null ? "" : new String(
                     Base64.decode(encoded, Base64.NO_WRAP), StandardCharsets.UTF_8);
                 // Public dummy text only; no arbitrary credential argument API.
-                if (!text.isEmpty() && !text.matches("fixture-[A-Za-z0-9-]{1,48}")) {
+                if (!text.isEmpty() && !"fixture-中文输入".equals(text) && !text.matches("fixture-[A-Za-z0-9-]{1,48}")) {
                     throw new IllegalArgumentException("Refusing non-synthetic text");
                 }
                 boolean accepted;

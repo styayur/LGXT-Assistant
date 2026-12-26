@@ -357,6 +357,11 @@ class APIClient:
     def get_user_info(self, deadline=None):
         return self._post('userInfo', fail_msg='获取用户信息失败', deadline=deadline)
 
+    def invalidate_lists(self):
+        # An explicit background revalidation must reach the server.
+        with self._lock:
+            self._cache.clear()
+
     def get_my_courses(self, deadline=None):
         return self._post('myCourses', fail_msg='获取课程列表失败', deadline=deadline)
 

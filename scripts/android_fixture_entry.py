@@ -3,6 +3,8 @@ import base64
 import io
 import json
 import logging
+import os
+from pathlib import Path
 import requests
 
 import flet as ft
@@ -42,10 +44,18 @@ class FixtureClient:
         logging.getLogger('lgxt.input-fidelity').warning('LGXT_SYNTHETIC_LOGIN=%s',json.dumps(observed))
         if not exact_synthetic_login(username,password):
             return False,'Synthetic input did not match exactly'
+        if os.environ.get('FLET_APP_STORAGE_DATA'):
+            (Path(os.environ['FLET_APP_STORAGE_DATA']) / 'synthetic-offline').touch()
         self.headers['Authorization']='synthetic'
         return True,'fixture'
     def logout(self):self.headers.clear()
     def get_user_info(self):
+        # Isolated fixture only. The driver disables connectivity for this cold start.
+        probe = Path(os.environ['FLET_APP_STORAGE_DATA']) / 'synthetic-offline'
+        if probe.exists():
+            probe.unlink()
+            return False, 'Synthetic offline'
+
         return (True, {'name':'Synthetic user'}) if self.headers.get('Authorization')=='synthetic' else (False,'Invalid synthetic session')
     def get_my_courses(self):return True,[{'courseId':1,'courseName':'Fixture physics'}]
     def get_course_works(self,*args):return True,[{'workId':2,'workName':'Fixture assignment','tryTimes':3,'times':1,'grade':None}]

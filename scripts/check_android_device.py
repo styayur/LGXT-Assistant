@@ -173,10 +173,37 @@ def main():
             raise AssertionError('Historical signing incompatibility not established')
         upgrade_incompatible=True
         adb('uninstall',package)
-    def launch():shell('am','start','-W','-n',package+'/.MainActivity')
+    metrics = {}
+    def launch():
+        return shell('am','start','-W','-n',package+'/.MainActivity')
+
+    def profile(label, apk):
+        start = time.monotonic()
+        am = launch()
+        root = wait_text('登录理工学堂')
+        ready = time.monotonic()
+        info = shell('dumpsys','meminfo',package)
+        match = re.search(r'TOTAL PSS:\s*(\d+)', info)
+        code = shell('pm','path',package).splitlines()[0].split(':',1)[1]
+        if not re.fullmatch(r'/data/app/[A-Za-z0-9_=/+.-]+/base.apk', code):
+            raise AssertionError('Unexpected package code path')
+        installed = shell('stat','-c','%s',code).strip()
+        metrics[label] = {'activityMs': int(re.search(r'TotalTime:\s*(\d+)',am)[1]),
+                          'loginVisibleMs': round(1000*(ready-start)), 'pssKiB': int(match[1]),
+                          'apkBytes': Path(apk).stat().st_size, 'installedBaseApkBytes': int(installed)}
+        return root
+
+    def open_library(label):
+        node = scroll_to('离线打开本地资料')
+        started = time.monotonic()
+        tap_node(node)
+        wait_text('导入备份 / 恢复')
+        metrics[label]['libraryNavigationMs'] = round(1000*(time.monotonic()-started))
     if args.previous_beta_apk:
         if 'Success' not in adb('install',args.previous_beta_apk).decode():raise ValueError('Previous beta installation failed')
-        launch();wait_text('登录理工学堂');tap_node(scroll_to('离线打开本地资料'));tap_text('导出备份');confirm_backup_save()
+        profile('previous',args.previous_beta_apk)
+        open_library('previous')
+        tap_text('导出备份');confirm_backup_save()
         key='question.'+hashlib.sha256(json.dumps(['native-test','backup-test','1']).encode()).hexdigest()
         document={'schemaVersion':1,'courseId':'native-test','workId':'backup-test','questionId':'1',
                   'title':'Beta migration — synthetic','courseName':'Synthetic migration test',
@@ -191,7 +218,7 @@ def main():
         shell('rm','-f','/sdcard/Download/LGXT-study-notes.json')
     if 'Success' not in adb('install','-r',args.apk).decode():raise ValueError('APK installation failed')
     shell('logcat','-c')
-    launch();root=wait_text('登录理工学堂');screen('login-native')
+    root=profile('current',args.apk);screen('login-native')
     edits=[node for node in root.iter('node') if node.get('class')=='android.widget.EditText']
     if len(edits)!=2:raise AssertionError('Expected two native editable login fields')
     editor_protection=None
@@ -244,6 +271,8 @@ def main():
         tap_node(fields[-1])
         time.sleep(.3);screen('keyboard-native-fixture')
         shell('input','text','native-fixture-note');shell('input','keyevent','4')
+        wait_text('已保存到本机')
+        passed.append('automatic note save after keyboard edit')
         tap_node(scroll_to('保存学习材料'));wait_text('已保存到本机')
         screen('saved-native-fixture')
         tap_node(scroll_to('使用 AI 分析此题'));wait_text('视觉')
@@ -254,7 +283,7 @@ def main():
     else:
         cancel_http_consent()
         wait_text('已阻止明文 HTTP');screen('http-blocked-native')
-        tap_node(scroll_to('离线打开本地资料'));wait_text('本地资料');screen('library-native')
+        open_library('current');wait_text('本地资料');screen('library-native')
         passed+=['HTTP blocked with dummy credentials','offline library']
         if args.previous_beta_apk:
             tap_text('打开本地笔记');scroll_to('migration-fixture-note');screen('previous-beta-note-preserved')
@@ -285,16 +314,36 @@ def main():
         if 'Success' not in adb('install','-r',args.apk).decode():
             raise AssertionError('Same-certificate reinstall failed')
         passed.append('same-certificate reinstall (notes checked after restart)')
-    shell('am','force-stop',package);launch()
+    shell('am','force-stop',package)
     if args.fixture:
-        wait_text('刷新作业状态');screen('encrypted-session-restored-native-fixture')
+        shell('svc','wifi','disable')
+        shell('svc','data','disable')
+    started = time.monotonic()
+    launch()
+    if args.fixture:
+        wait_text('历史缓存')
+        metrics['cacheVisibleMs'] = round(1000*(time.monotonic()-started))
+        wait_text('Fixture assignment')
+        wait_text('重试刷新')
+        screen('offline-cached-home')
+        shell('svc','data','enable')
+        tap_text('重试刷新')
+        started = time.monotonic()
+        wait_text('刷新作业状态')
+        metrics['syntheticRevalidateVisibleMs'] = round(1000*(time.monotonic()-started))
+        shell('svc','wifi','enable')
+        wait_text('平台数据')
+        screen('encrypted-session-restored-native-fixture')
+        passed.append('offline snapshot after process kill and synthetic revalidation on reconnect')
         passed.append('device encrypted synthetic token session restores after process termination and validates')
-        tap_text('设置');tap_node(scroll_to('退出登录并清除设备会话'));wait_text('登录理工学堂')
-        shell('am','force-stop',package);launch()
-        passed.append('logout clears device session across process termination')
-    wait_text('登录理工学堂');screen('restart-native')
+        tap_text('本地资料')
+        wait_text('当前账号')
+    else:
+        wait_text('登录理工学堂');screen('restart-native')
     if args.fixture or args.backup_roundtrip:
-        tap_node(scroll_to('离线打开本地资料'));tap_text('打开本地笔记')
+        if not args.fixture:
+            tap_node(scroll_to('离线打开本地资料'))
+        tap_text('打开本地笔记')
         scroll_to('native-fixture-note');screen('restored-native-fixture')
         passed.append('note survives process termination')
         shell('input','keyevent','4');wait_text('本地资料')
@@ -315,6 +364,15 @@ def main():
             raise AssertionError('Native backup import did not restore exported note: '+str(restored.attrib))
         screen('backup-restored-native-fixture')
         passed+=['system back navigation','native file-picker backup export/import']
+    if args.fixture:
+        shell('input','keyevent','4');wait_text('本地资料')
+        tap_text('设置');tap_node(scroll_to('退出登录并清除设备会话'));wait_text('登录理工学堂')
+        shell('am','force-stop',package);launch()
+        wait_text('登录理工学堂');screen('restart-native')
+        tap_node(scroll_to('离线打开本地资料'))
+        wait_text('尚无保存的资料')
+        passed.append('logout clears device session across process termination')
+        passed.append('account notes hidden from unassigned offline library after logout')
     log=shell('logcat','-d');(out/'logcat.txt').write_text(log,encoding='utf-8')
     network_probe = None
     for line in log.splitlines():
@@ -323,7 +381,7 @@ def main():
     if 'FATAL EXCEPTION' in log or 'Traceback (most recent call last)' in log:
         raise AssertionError('Native/Python crash in logcat')
     if args.fixture and 'LGXT_NATIVE_CHECKS=' not in log:raise AssertionError('Native decoder checks not reported')
-    report={'package':package,'apkSha256':hashlib.sha256(Path(args.apk).read_bytes()).hexdigest(),
+    report={'measurements':metrics,'package':package,'apkSha256':hashlib.sha256(Path(args.apk).read_bytes()).hexdigest(),
             'abi':shell('getprop','ro.product.cpu.abi').strip(),
             'android':shell('getprop','ro.build.version.release').strip(),
             'fixture':args.fixture,'syntheticDocuments':args.fixture or args.backup_roundtrip,'passed':passed+['background resume','force-stop restart'],
@@ -332,7 +390,7 @@ def main():
             'previousBetaApk':Path(args.previous_beta_apk).name if args.previous_beta_apk else None,
             'previousBetaApkSha256':hashlib.sha256(Path(args.previous_beta_apk).read_bytes()).hexdigest() if args.previous_beta_apk else None,
             'credentialFreeNetworkProbe':network_probe,'editorProtection':editor_protection,
-            'not_covered':['real platform','paid provider','physical ARM64 device','historical in-place signing continuity']}
+            'not_covered':['real platform','paid provider','physical ARM64 device','vendor-specific behaviour']}
     (out/'acceptance.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     sys.stdout.write(json.dumps(report,ensure_ascii=False)+'\n')
 
