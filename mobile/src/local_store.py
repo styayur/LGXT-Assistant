@@ -11,12 +11,20 @@ from pathlib import Path
 class LocalStore:
     def __init__(self, directory=None):
         root=Path(directory or os.environ.get('FLET_APP_STORAGE_DATA') or Path.home()/'.lgxt-assistant-mobile')
-        root.mkdir(parents=True,exist_ok=True)
+        self.recovery_allowed = True
         self.path=root/'study-notes.json'
         self.lock=threading.RLock()
         self.values={}
         self.writable=True
         self.warning=''
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+            self._load()
+        except OSError:
+            self.writable = self.recovery_allowed = False
+            self.warning = '无法访问本地资料，请检查存储权限与空间。原文件未替换。'
+
+    def _load(self):
         if self.path.exists():
             try:
                 if self.path.stat().st_size>32*1024*1024:
@@ -65,7 +73,9 @@ class LocalStore:
     def save_document(self,key,value):
         with self.lock:
             if not self.writable:raise ValueError(self.warning)
-            values=copy.deepcopy(self.values)
+            values=dict(self.values)
+            if key in values and values[key] == value:
+                return
             if key in values:values[key+'.previous']=values[key]
             values[key]=copy.deepcopy(value)
             self._commit(values)
@@ -81,23 +91,32 @@ class LocalStore:
                 if not key.startswith('question.') or key.endswith('.previous'):continue
                 try:
                     item=validate_document(value)
+                    # Validation generates a save timestamp. Reads must not reorder the library.
+                    item['updatedAt'] = str(value.get('updatedAt') or '')[:40]
                     expected='question.'+document_key(item['courseId'],item['workId'],item['questionId'])
                     if key!=expected:raise ValueError('题目编号不匹配')
                     documents[key]=item
                 except ValueError:
                     self.warning='部分本地题目无效，原数据保留在存储中；请保留原始文件并导入有效备份。'
-            return copy.deepcopy(documents)
+            return documents
+
+    def drafts(self):
+        return LocalStore(self.path.parent / 'drafts')
 
     def export_backup(self):
         with self.lock:
             if not self.writable:raise ValueError(self.warning)
-            return json.dumps({'schemaVersion':1,'documents':self.documents()},ensure_ascii=False).encode('utf-8')
+            documents = self.documents()
+            active = {k: v for k, v in documents.items() if not self.values.get('trash.' + k)}
+            return json.dumps({'schemaVersion':1,'documents':active},ensure_ascii=False).encode('utf-8')
 
     def import_backup(self,raw):
         try:
             from .question_documents import validate_document,document_key
         except ImportError:
             from question_documents import validate_document,document_key
+        if not self.recovery_allowed:
+            raise ValueError(self.warning)
         if len(raw)>32*1024*1024:raise ValueError('备份超过 32 MB')
         payload=json.loads(raw)
         if not isinstance(payload,dict) or payload.get('schemaVersion')!=1 or not isinstance(payload.get('documents'),dict):
@@ -113,6 +132,7 @@ class LocalStore:
             # explicit recovery action; no credential fields are accepted.
             values=copy.deepcopy(self.values)
             for key,value in documents.items():
+                values.pop('trash.' + key, None)
                 if key in values:values[key+'.previous']=values[key]
                 values[key]=value
             self._commit(values)

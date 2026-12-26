@@ -3,7 +3,10 @@
 Course access, assignment loading and the dashboard scope stay separate concerns:
 an unactivated course is a business state, not a transport failure.
 """
-from datetime import datetime
+if __package__:
+    from .deadlines import parse
+else:
+    from deadlines import parse
 
 ACCESS_ACTIVE = 'active'
 ACCESS_INACTIVE = 'inactive'
@@ -19,12 +22,15 @@ INACTIVE_MARKERS = ('增值码', '还没绑定', '未绑定', '尚未绑定', '�
 
 
 def deadline_key(value):
-    if not isinstance(value, str) or not value.strip():
-        return (1, float('inf'))
+    when = parse(value)
+    if when:
+        return (0, when.timestamp())
+    # A day alone is sortable among imprecise dates but cannot establish urgency.
+    from datetime import date
     try:
-        return (0, datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp())
-    except (ValueError, OverflowError):
-        return (1, float('inf'))
+        return (1, date.fromisoformat(value).toordinal())
+    except (ValueError, TypeError):
+        return (2, 0)
 
 
 def course_id(course):

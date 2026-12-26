@@ -54,6 +54,13 @@ jobs:
           done
           result=0
           python scripts/check_browser_input_fidelity.py || result=1
+          # Isolate the layout run from the closed input-fidelity WebSocket and canvas.
+          pkill -f 'preview_mobile.py.*--port 8554' || true
+          python scripts/preview_mobile.py --fixture --headless --port 8554 > mobile-layout.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8554/ > /dev/null; then break; fi
+            sleep 1
+          done
           python scripts/check_mobile_browser.py || result=1
           # Each Focus stage gets a freshly started scenario server: a reused Flet session can
           # leave the canvas busy and stall the next semantics read.
@@ -79,7 +86,8 @@ jobs:
         with:
           name: android-browser-renderer-synthetic
           path: |
-            docs/screenshots/android-3.5.0-*.png
+            docs/screenshots/android-3.6.0-*.png
+            mobile-layout.log
             mobile-render.log
             mobile-prefill-render.log
             focus-*.log

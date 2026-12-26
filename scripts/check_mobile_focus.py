@@ -29,7 +29,7 @@ from scripts.synthetic_credentials import FIXTURE_PASSWORD, FIXTURE_USERNAME  # 
 
 OUT = ROOT / 'docs' / 'screenshots'
 OUT.mkdir(parents=True, exist_ok=True)
-PREFIX = 'android-3.5.0-focus'
+PREFIX = 'android-3.6.0-focus'
 PENDING, COMPLETE, FAILURE, INSECURE = 8561, 8562, 8563, 8564
 STAGES = ('home', 'scope', 'courses', 'complete', 'partial', 'failure', 'settings')
 LIVE = []

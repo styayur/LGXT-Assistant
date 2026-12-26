@@ -1,5 +1,12 @@
 # Changelog
 
+## Android 3.6.0 Beta · Continuity (source)
+
+- Show a scoped, timestamped assignment snapshot before session revalidation. Keep cached rows separate from live completion and partial results.
+- Group deadlines in UTC+8 and export one assignment or the selected pending list as an ICS file.
+- Separate account libraries from unassigned schema-1 documents. Recover drafts and prior text, search, mark, restore and export Markdown.
+- Keep package and signer identity, versionCode 11. [Migration and limitations](docs/releases/v3.6.0-android.md).
+
 ## Unreleased
 
 - Android 3.3.3 Beta candidate, not published: bound dashboard and course requests with a shared deadline, limited retries and a watchdog so an offline refresh cannot stay on the loading view.

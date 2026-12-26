@@ -71,3 +71,55 @@ jobs:
         with:
           name: android-publication-evidence
           path: publication-evidence/*.json
+
+  public-smoke:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-publication-evidence
+          path: evidence
+      - name: Anonymous public downloads and independent SDK verification
+        run: |
+          set -euo pipefail
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          mkdir public
+          tag=$(jq -r .tag evidence/PUBLICATION.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-android$ ]]
+          for asset in LGXT-Assistant-Android-${tag%-android}.apk ANDROID-GUIDE.md APK-IDENTITY.json LICENSE NOTICE.md SHA256SUMS.txt THIRD-PARTY.txt; do
+            curl -q -fsSL --proto '=https' --retry 3 --output "public/$asset" "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset"
+            test "$(sha256sum "public/$asset" | cut -d' ' -f1)" = "$(jq -r --arg name "$asset" '.hashes[$name]' evidence/PUBLICATION.json)"
+          done
+          (cd public && sha256sum --strict --check SHA256SUMS.txt)
+          python scripts/check_android_metadata.py --apk public/*.apk --expected-certificate "$(jq -r .certificateSha256 packaging/android/signing-identity.json)" --source-commit "$(jq -r .source evidence/PUBLICATION.json)" --output evidence/public-sdk.json
+          cmp public/APK-IDENTITY.json evidence/public-sdk.json
+          cp public/*.apk public-smoke.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python scripts/check_android_device.py --apk public-smoke.apk --backup-roundtrip --password-privacy
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-public-smoke
+          path: |
+            evidence/
+            build/android/device/

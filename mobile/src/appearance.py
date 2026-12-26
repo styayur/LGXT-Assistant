@@ -2,12 +2,12 @@
 import flet as ft
 
 
-PAPER = '#FFFFFF'
-INK = '#182641'
-MUTED = '#53647E'
-PRIMARY = '#3155CA'
-TINT = '#E5ECFF'
-FIELD = '#F2F5FA'
+PAPER = '#FFFEFA'
+INK = '#172F29'
+MUTED = '#526761'
+PRIMARY = '#175D4A'
+TINT = '#E0F1E9'
+FIELD = '#F2F5F0'
 SUCCESS = '#077467'
 WARNING = '#905006'
 ERROR = '#AD2934'
@@ -92,7 +92,7 @@ def brand():
             ft.Icon(ft.Icons.AUTO_STORIES_ROUNDED, color=PAPER, size=26),
             width=46, height=46, border_radius=16, alignment=ft.Alignment.CENTER,
             gradient=ft.LinearGradient(begin=ft.Alignment.TOP_LEFT, end=ft.Alignment.BOTTOM_RIGHT,
-                                       colors=['#5985FF', '#354BD1'])),
+                                       colors=['#34826B', PRIMARY])),
         ft.Column([ft.Text('理工学堂助手', size=17, weight=ft.FontWeight.BOLD, color=INK),
                    ft.Text('LGXT Assistant', size=12, color=PRIMARY)], spacing=0, expand=True)
     ], spacing=12)

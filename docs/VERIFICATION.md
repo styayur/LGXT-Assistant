@@ -1,5 +1,11 @@
 # Verification record
 
+## Android 3.6.0 · Continuity source
+
+The Beta runtime gates use disposable x86_64 Android Emulators. API 35 exercises the previous public 3.5.0 APK, incompatible 3.2.1 and the synthetic session fixture. API 36 exercises 3.3.2. The SDK verifies package metadata and signing, and the verifier checks every packaged ELF machine type. A separate post-publication job anonymously downloads all assets and tests the public APK. Physical ARM64 execution, vendor firmware and vendor IMEs are optional follow-up checks, recorded as NOT_VERIFIED. They do not block this Beta. No manual installation confirmation is required.
+
+Reproduce the storage benchmark with `python scripts/benchmark_continuity.py PATH_TO_APK --root PATH_TO_CHECKOUT`. Measurements use five-sample medians and synthetic text. The emulated launch and navigation figures include UIAutomator polling latency. See [release notes](releases/v3.6.0-android.md).
+
 ## Android 3.5.0 Beta · Focus — 26 December 2026 UTC
 
 [Public release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android) · [Installation and backups](android-beta.md) · [Release notes](releases/v3.5.0-android.md)

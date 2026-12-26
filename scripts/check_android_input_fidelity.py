@@ -371,6 +371,19 @@ def main():
     for name, wrong in (('same-length-wrong','fixture-passw0rd'),
                         ('duplicate',FIXTURE_PASSWORD*2), ('truncated',FIXTURE_PASSWORD[:-1])):
         results.append(runner.case('negative-'+name,'ime-commit-bulk',FIXTURE_USERNAME,wrong,False))
+    # Fixed synthetic CJK composition read back from the visible non-password field.
+    # No login is submitted. The IME remains restricted to the isolated test package.
+    if 'Success' not in runner.shell('pm', 'clear', PACKAGE):
+        raise AssertionError('Fresh composition fixture required')
+    runner.shell('ime', 'set', IME)
+    runner.shell('am', 'start', '-W', '-n', PACKAGE+'/.MainActivity')
+    runner.wait(BANNER)
+    runner.tap(runner.edits()[0])
+    runner.wait_ime()
+    value = 'fixture-中文输入'
+    runner.ime('compose', value)
+    runner.dismiss_controlled_keyboard()
+    results.append({'case':'ime-compose-cjk','passed':runner.edits()[0].get('text') == value})
     report = {'fixtureOnly':True,'sourceCommit':identity.get('sourceCommit'),
               'apkSha256':identity['apkSha256'],'package':PACKAGE,'cases':results,
               'passed':all(r['passed'] for r in results),

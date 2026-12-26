@@ -1,5 +1,11 @@
 # Canonical architecture and channel boundaries
 
+## Android Continuity
+
+The Flet view stack owns navigation and cancellation. Dashboard commits are fenced by account, view and request generation. `session_state.py` verifies the lifetime and origin of an encrypted session before local snapshot use. Server validation still precedes authenticated reads. `continuity.py` projects allowlisted course and assignment fields into a bounded snapshot under an origin/account digest. Only a completion bit survives from the grade. Partial failures retain older rows separately from live totals. `deadlines.py` normalizes explicit times and serializes RFC 5545 events. Transport, retries and provider validation remain shared.
+
+`notebook.py` serializes draft writes and debounced saves by editor generation. Each account has separate schema-1 stores for notes, drafts and dashboard state. The original store continues to hold unassigned notes, login preferences and Focus scope. No automatic ID adoption occurs. JSON import validates the entire document set before atomic replace. Backup selection, application-private storage, and offline visibility are described in the [Android guide](android-beta.md). A local namespace is not encryption. See the [release history](../CHANGELOG.md).
+
 **Android publication, 25 October 2026:** [v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) is published with a durable signing identity and a reinstall-required migration from historical 3.2.1. [Exact signed-APK/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538) and fresh draft/published asset verification passed. Source `e402b78e558cc763b0e1fad87991674bb8bc831f`. This status supersedes historical preparation/blocker statements below. See [installation/data migration](android-beta.md) and [signing custody](android-signing.md).
 
 LGXT Assistant is one product with several clients sharing Python domain behavior. This document defines the architecture to prevent new work from accumulating across legacy and current paths.
@@ -8,9 +14,9 @@ LGXT Assistant is one product with several clients sharing Python domain behavio
 
 | Channel | Entrypoint | UI boundary | Release status |
 | --- | --- | --- | --- |
-| Windows desktop | `default.pyw` | `desktop/` bridge + built `frontend/` React UI | Current supported desktop channel |
-| Windows web | `web_app.py` | built `frontend/` served by the local Python process | Current supported Windows web channel |
-| Android | `mobile/src/main.py` | Flet client | Published 3.3.0 Beta; historical 3.2.1 requires reinstall |
+| Windows desktop | `default.pyw` | `desktop/` bridge + built `frontend/` React UI | Historical releases |
+| Windows web | `web_app.py` | built `frontend/` served by the local Python process | Historical releases |
+| Android | `mobile/src/main.py` | Flet client | 3.6.0 Continuity source, Android Beta channel; historical 3.2.1 requires reinstall |
 | Legacy Tk | `default.pyw --legacy` | `ui/` package | Compatibility support; not the target for new product work |
 
 Android 3.3 Beta retains Flet/Python. The app imports the shared transport, provider and document modules directly from `mobile/src`; no Windows binary dependency is shipped to Android. The Android build compiles its own Pillow 13 wheel using the pinned source recipe in `scripts/build_android_wheels.sh`, supplied through `PIP_FIND_LINKS`. The recipe disables unused font/TIFF extensions and preserves PNG/JPEG/WebP decoding. Desktop requirements remain platform-compatible.

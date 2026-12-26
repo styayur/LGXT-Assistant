@@ -67,6 +67,22 @@ def verify_release_schemes(apksigner, apk, signature, expected, names):
     return {'signatureSchemes': ['v1', 'v2', 'v3'], 'jarCertificateEntry': 'META-INF/CERT.RSA'}
 
 
+def verify_native_libraries(archive):
+    counts = {}
+    for abi, machine in (('arm64-v8a', 183), ('x86_64', 62)):
+        prefix = 'lib/' + abi + '/'
+        libraries = [name for name in archive.namelist() if name.startswith(prefix) and name.endswith('.so')]
+        if not all(prefix + name in libraries for name in ('libflutter.so', 'libapp.so')):
+            raise ValueError('Missing native engine or app')
+        for name in libraries:
+            with archive.open(name) as stream:
+                header = stream.read(20)
+            if header[:6] != b'\x7fELF\x02\x01' or int.from_bytes(header[18:20], 'little') != machine:
+                raise ValueError('Unexpected ELF architecture for ' + abi)
+        counts[abi] = len(libraries)
+    return counts
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--apk',required=True)
@@ -95,9 +111,10 @@ def main():
         if abis!=['arm64-v8a','x86_64']:raise ValueError('Unexpected APK architectures: '+str(abis))
         if archive.testzip():raise ValueError('APK ZIP integrity failure')
         payload_digest=app_payload(archive)
+        counts = verify_native_libraries(archive)
     with open(args.apk,'rb') as source:apk_digest=hashlib.file_digest(source,'sha256').hexdigest()
     version, code = project_identity()
-    result={'apk':Path(args.apk).name,'sha256':apk_digest,
+    result={'nativeLibraries':counts,'apk':Path(args.apk).name,'sha256':apk_digest,
             'certificateSha256':fingerprint,'debugTestOnly':args.allow_debug_for_testing,
             'package':'io.github.styayur.lgxt_assistant_mobile','version':version,'versionCode':code,'abis':abis,
             'signatureVerified':True,'fixture':False,'appPayloadSha256':payload_digest,

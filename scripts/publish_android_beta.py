@@ -156,7 +156,7 @@ def main():
     else:
         require('release not found' in existing.stderr.lower() or '404' in existing.stderr, 'Release lookup failed')
         command('gh', 'release', 'create', tag, '--target', source, '--draft', '--prerelease',
-                '--title', f'Android {version} Beta', '--notes-file', f'docs/releases/v{version}-android.md')
+                '--title', f'LGXT Assistant Android v{version} Beta — Continuity', '--notes-file', f'docs/releases/v{version}-android.md')
     record = release_record(tag)
     verify_tag()
     remote = {a['name']: a for a in record['assets']}

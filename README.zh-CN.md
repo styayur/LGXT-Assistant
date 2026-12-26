@@ -4,6 +4,8 @@
 
 **[下载 Android 3.5.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android)** · Android 7.0+ · 升级前请备份笔记。Windows 保留历史版本。
 
+**Android 3.6.0 源码版 · [Continuity](docs/releases/v3.6.0-android.md)**。加密会话未过期时可离线查看上次快照，联网后刷新。缓存不能确认全部完成。点日历图标将时间明确的截止项导出为 ICS。笔记自动保存在本机，卸载前需分别备份每个账号和未归属资料。厂商特有行为尚未验证。
+
 [English](README.md) · [发布](https://github.com/styayur/LGXT-Assistant/releases) · [使用说明](docs/user-guide.md) · [安全](SECURITY.md) · [验证记录](docs/VERIFICATION.md)
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)

@@ -4,6 +4,8 @@ A task-focused assistant for handling assignments on 理工学堂, from submissi
 
 **[Download Android 3.5.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
 
+**Android 3.6.0 source build · [Continuity](docs/releases/v3.6.0-android.md)**. With an unexpired encrypted session, open the last snapshot offline and refresh when connected. Cached totals cannot confirm completion. Use the calendar icons to export timed deadlines as ICS. Notes autosave locally. Back up each account and the separate unassigned library before uninstalling. Manufacturer-specific behaviour is unverified.
+
 [中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
