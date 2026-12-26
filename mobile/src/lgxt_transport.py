@@ -34,11 +34,12 @@ SESSION_ENDPOINTS = frozenset(('login', 'userInfo', 'myCourses'))
 class Outcome(tuple):
     """(ok, payload) plus a failure class that does not change existing unpacking."""
 
-    def __new__(cls, ok, payload, *, kind='ok', retryable=False, auth_invalid=False):
+    def __new__(cls, ok, payload, *, kind='ok', retryable=False, auth_invalid=False, code=None):
         value = tuple.__new__(cls, (ok, payload))
         value.kind = kind
         value.retryable = retryable
         value.auth_invalid = auth_invalid
+        value.code = code if type(code) in (int, str) else None
         return value
 
 
@@ -162,10 +163,10 @@ class APIClient:
             if session is self.session:
                 self._open_session()
 
-    def _outcome(self, ok, payload, *, kind="ok", retryable=False, auth_invalid=False):
+    def _outcome(self, ok, payload, *, kind="ok", retryable=False, auth_invalid=False, code=None):
         if auth_invalid:
             self.authentication_rejected = True
-        outcome = Outcome(ok, payload, kind=kind, retryable=retryable, auth_invalid=auth_invalid)
+        outcome = Outcome(ok, payload, kind=kind, retryable=retryable, auth_invalid=auth_invalid, code=code)
         self.last_outcome = outcome
         return outcome
 
@@ -271,19 +272,23 @@ class APIClient:
                         return self._outcome(False, '已阻止平台重定向，请检查 API 配置', kind='policy')
                     if status >= 400:
                         detail = ''
+                        detail_code = None
                         parsed = _json_object(response)
-                        if isinstance(parsed, dict) and isinstance(parsed.get('msg'), str):
-                            text = ' '.join(parsed['msg'].split())
-                            if secret:
-                                text = text.replace(secret, '***')
-                            if text:
-                                detail = '：' + text[:180]
+                        if isinstance(parsed, dict):
+                            if type(parsed.get('code')) in (int, str):
+                                detail_code = parsed['code']
+                            if isinstance(parsed.get('msg'), str):
+                                text = ' '.join(parsed['msg'].split())
+                                if secret:
+                                    text = text.replace(secret, '***')
+                                if text:
+                                    detail = '：' + text[:180]
                         if 400 <= status < 500:
                             kind = 'auth' if auth_invalid else ('access' if status == 403 else 'client')
                             return self._outcome(
                                 False, f'{fail_msg}：HTTP {status}{detail}（未自动重试）',
                                 kind=kind, retryable=status in (408, 429) or (status == 403 and not auth_invalid),
-                                auth_invalid=auth_invalid)
+                                auth_invalid=auth_invalid, code=detail_code)
                         if readonly and attempt < self.retries and self._delay(attempt, response, deadline, op):
                             continue
                         if endpoint == 'submitAnswer':
@@ -336,7 +341,7 @@ class APIClient:
                 auth_invalid = self._proves_auth_invalid(endpoint, code=code)
                 return self._outcome(False, platform_message(result, fail_msg, secret),
                                      kind='auth' if auth_invalid else 'client',
-                                     retryable=False, auth_invalid=auth_invalid)
+                                     retryable=False, auth_invalid=auth_invalid, code=code)
 
     def login(self, username, password):
         self.logout()

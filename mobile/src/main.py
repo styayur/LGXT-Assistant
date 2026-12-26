@@ -14,30 +14,38 @@ import time
 
 import flet as ft
 import base64
-import json
 import uuid
 try:
     from .lgxt_transport import (
         APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
+        TIMEOUT_MESSAGE,
     )
-    from . import model_transport, question_documents
+    from . import model_transport, question_documents, dashboard_scope
     from .local_store import LocalStore
     from .session_state import SessionVault, encode_session, restore_session
-    from .study_overview import overview
+    from .study_overview import (
+        overview, classify_access, course_id, ACCESS_ACTIVE, ACCESS_INACTIVE, ACCESS_RESTRICTED,
+        ACCESS_UNKNOWN,
+    )
     from . import appearance as ui_style
 except ImportError:
     from lgxt_transport import (
         APIClient as ApiClient, BASE_URL, DASHBOARD_DEADLINE_SECONDS, Deadline, INSECURE_WARNING, Outcome,
+        TIMEOUT_MESSAGE,
     )
     import model_transport
     import question_documents
+    import dashboard_scope
     from local_store import LocalStore
     from session_state import SessionVault, encode_session, restore_session
-    from study_overview import overview
+    from study_overview import (
+        overview, classify_access, course_id, ACCESS_ACTIVE, ACCESS_INACTIVE, ACCESS_RESTRICTED,
+        ACCESS_UNKNOWN,
+    )
     import appearance as ui_style
 
 LOGIN_TIMEOUT = 20
-APP_VERSION = '3.4.1'
+APP_VERSION = '3.5.0'
 
 ICONS = ft.Icons
 BG = ui_style.PAPER
@@ -70,7 +78,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
              'questions': [], 'course': None, 'work': None}
     last_back = {'at': 0.0}
     workers = threading.local()
-    state.update(epoch=0, view_epoch=0, ai_cancel=None, ai_response=None, ai_pending=False)
+    state.update(epoch=0, view_epoch=0, ai_cancel=None, ai_response=None, ai_pending=False,
+                 scope=dashboard_scope.default(), access_by_course={}, works_by_course={}, overview=None)
 
     def session_task(action):
         if not vault:
@@ -228,10 +237,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             column_controls.append(ft.Container(
                 ft.Text('Fixture · 合成数据验收，未连接真实平台', color=WARN, size=13),
                 padding=ft.Padding.symmetric(horizontal=gutter, vertical=6)))
-        if api.insecure and api.allow_insecure:
-            column_controls.append(ft.Container(
-                ft.Text(INSECURE_WARNING, color=ERR, size=14), bgcolor=ui_style.ERROR_TINT,
-                padding=ft.Padding.symmetric(horizontal=gutter, vertical=8)))
+        # The plaintext-HTTP notice lives on the login form, in settings and behind
+        # the one-time consent; it is not a permanent part of every screen.
         column_controls.append(ft.Container(
             ft.Column(controls, scroll=ft.ScrollMode.AUTO, spacing=14, expand=True,
                       horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
@@ -324,26 +331,48 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                                 on_submit=lambda e: do_login())
     remember_session = ft.Checkbox(label='在此设备恢复会话（加密保存，不保存密码）', value=True,
                                    visible=vault is not None)
+    def http_origin():
+        from urllib.parse import urlsplit
+        parts = urlsplit(getattr(api, 'base_url', BASE_URL))
+        return f'{parts.scheme}://{parts.netloc}'
+
     def store_http_compat(enabled):
         try:
             if enabled:
                 local_store.set('lgxt.http_compat', True)
+                local_store.set('lgxt.http_origin', http_origin())
             else:
                 local_store.remove('lgxt.http_compat')
+                local_store.remove('lgxt.http_origin')
         except Exception:
             logging.warning('HTTP compatibility choice could not be stored')
 
+    def stored_http_consent():
+        """A remembered risk choice applies only to the origin and scheme it was given for."""
+        try:
+            if local_store.get('lgxt.http_compat') is not True:
+                return False
+            origin = local_store.get('lgxt.http_origin')
+            if origin is None:
+                local_store.set('lgxt.http_origin', http_origin())
+                return True
+            return origin == http_origin()
+        except Exception:
+            logging.warning('Stored HTTP compatibility choice unavailable')
+            return False
+
     def http_compat_changed(_e=None):
-        store_http_compat(bool(insecure_opt.value))
+        allowed = bool(insecure_opt.value)
+        already = stored_http_consent()
+        store_http_compat(allowed)
         if getattr(api, 'insecure', False):
-            api.allow_insecure = bool(insecure_opt.value)
+            api.allow_insecure = allowed
+        if allowed and not already:
+            snack('已允许明文 HTTP：账号、密码与成绩将未加密传输', WARN)
 
     insecure_opt = ft.Checkbox(label='理解风险，允许明文 HTTP', value=False,
                                visible=api.insecure, on_change=http_compat_changed)
-    try:
-        insecure_opt.value = local_store.get('lgxt.http_compat') is True
-    except Exception:
-        logging.warning('Stored HTTP compatibility choice unavailable')
+    insecure_opt.value = stored_http_consent()
 
     def show_login(err=''):
         try:
@@ -455,7 +484,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 previous = api
                 api = candidate
                 threading.Thread(target=previous.logout, daemon=True).start()
-                state['username'] = username
+                activate_account(username)
                 if vault:
                     if remember_session.value:
                         try:
@@ -475,7 +504,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     local_store.set('lgxt.user', username)
                     local_store.remove('lgxt.pass')
                     if insecure_login:
-                        local_store.set('lgxt.http_compat', True)
+                        store_http_compat(True)
                 except Exception:
                     logging.warning('Local mobile storage unavailable')
                 ui(show_dashboard)
@@ -500,17 +529,22 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         show_login('已取消登录；重试时请重新输入密码')
 
     # ---------------- 仪表盘 ----------------
-    def show_dashboard():
-        show(make_view('/dashboard', '学习待办', '按截止时间排序',
-                       [loading(f'正在读取作业 · {DASHBOARD_DEADLINE_SECONDS} 秒内结束')],
-                       show_nav=True, nav_index=0))
+    def activate_account(username):
+        """The home-page choice and confirmed access states belong to one account only."""
+        if state['username'] != username:
+            state.update(courses=[], works_by_course={}, access_by_course={}, overview=None)
+        state['username'] = username
+        state['scope'] = dashboard_scope.load(local_store, username)
+
+    def claim_dashboard_build():
+        """One dashboard build at a time; a superseded result may not repaint the page."""
         op = uuid.uuid4().hex
         with view_lock:
             epoch, view_epoch, bound = state['epoch'], state['view_epoch'], api
             state['dash_op'] = op
         token = getattr(bound, '_op', None)
 
-        def commit_refresh(render):
+        def commit(render):
             with view_lock:
                 if (state['epoch'] != epoch or state['view_epoch'] != view_epoch
                         or state.get('dash_op') != op):
@@ -523,14 +557,60 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 finally:
                     workers.guard_epoch = None
                     workers.guard_view = None
-                return True
+            return True
+
+        def live():
+            with view_lock:
+                return (state['epoch'] == epoch and state['view_epoch'] == view_epoch
+                        and state.get('dash_op') == op)
+
+        return bound, epoch, view_epoch, token, commit, live
+
+    def collect_overview(client, courses, deadline, *, probe, force=()):
+        """Single statistics source: reuse what is known, request only what the scope needs."""
+        cache = state.get('works_by_course') or {}
+        known = state.get('access_by_course') or {}
+        wanted = dashboard_scope.wanted_ids(state['scope'], courses)
+        forced = {str(value) for value in force}
+        session = {'invalid': False, 'message': ''}
+
+        def load_works(course_id):
+            key = str(course_id)
+            if not probe and key not in forced:
+                if known.get(key) == ACCESS_INACTIVE:
+                    return Outcome(False, '该课程尚未激活', kind=ACCESS_INACTIVE)
+                if course_id in cache:
+                    return True, list(cache[course_id])
+            if deadline.expired():
+                return Outcome(False, TIMEOUT_MESSAGE, kind='timeout', retryable=True)
+            loaded = call_bounded(client.get_course_works, course_id, deadline=deadline)
+            if getattr(loaded, 'auth_invalid', False):
+                session['invalid'] = True
+                session['message'] = loaded[1] if isinstance(loaded[1], str) else ''
+            return loaded
+
+        result = overview(courses, load_works, wanted)
+
+        def publish():
+            present = dashboard_scope.course_ids(courses)
+            merged = {key: value for key, value in known.items() if key in present}
+            merged.update(result['access'])
+            state['courses'] = list(courses)
+            state['works_by_course'] = result['works_by_course']
+            state['access_by_course'] = merged
+            state['overview'] = result
+
+        return result, publish, session
+
+    def show_dashboard():
+        show(make_view('/dashboard', '学习待办', '按截止时间排序',
+                       [loading(f'正在读取作业 · {DASHBOARD_DEADLINE_SECONDS} 秒内结束')],
+                       show_nav=True, nav_index=0))
+        bound, epoch, view_epoch, token, commit_refresh, live = claim_dashboard_build()
 
         def watch():
             time.sleep(max(0.05, DASHBOARD_DEADLINE_SECONDS) + 0.25)
-            with view_lock:
-                still_loading = (state['epoch'] == epoch and state['view_epoch'] == view_epoch
-                                 and state.get('dash_op') == op)
-            if not still_loading or getattr(bound, '_op', None) != token:
+            if not live() or getattr(bound, '_op', None) != token:
                 return
             try:
                 bound.cancel()
@@ -556,22 +636,28 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                     commit_refresh(lambda: render_refresh_failure(
                         message, list(state.get('courses') or [])))
                 return
-            data = courses_result[1]
+            result, publish, session = collect_overview(client, courses_result[1], deadline, probe=True)
+            if session['invalid']:
+                retire_session(session['message'] or '登录状态已失效，请重新登录')
+                return
+            commit_refresh(lambda: (publish(), render_dashboard(result)))
 
-            def load_works(course_id):
-                if deadline.expired():
-                    return Outcome(False, '网络错误：操作已超过时间上限，请重试', kind='timeout', retryable=True)
-                return call_bounded(client.get_course_works, course_id, deadline=deadline)
+        start_work(work)
 
-            result = overview(data, load_works)
+    def rebuild_dashboard(*, force=(), seconds=12):
+        """Apply a scope choice from the cached course data without a full refresh."""
+        show(make_view('/dashboard', '学习待办', '按截止时间排序',
+                       [loading('正在更新统计…')], show_nav=True, nav_index=0))
+        bound, epoch, view_epoch, token, commit_refresh, live = claim_dashboard_build()
 
-            def publish():
-                state['courses'] = data
-                state['works_by_course'] = result['works_by_course']
-                state['overview'] = result
-                render_dashboard(result, len(data))
-
-            commit_refresh(publish)
+        def work():
+            client = getattr(workers, 'client', bound)
+            result, publish, session = collect_overview(
+                client, list(state.get('courses') or []), Deadline(seconds), probe=False, force=force)
+            if session['invalid']:
+                retire_session(session['message'] or '登录状态已失效，请重新登录')
+                return
+            commit_refresh(lambda: (publish(), render_dashboard(result)))
 
         start_work(work)
 
@@ -584,7 +670,8 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             previous = api
             api = client_factory()
             state.update(username='', courses=[], works=[], questions=[], course=None, work=None,
-                         works_by_course={}, overview=None)
+                         works_by_course={}, access_by_course={}, overview=None,
+                         scope=dashboard_scope.default())
             workers.guard_epoch = state['epoch']
             workers.guard_view = state['view_epoch']
             try:
@@ -620,75 +707,84 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
         show(make_view('/dashboard', '学习待办', '网络恢复', controls, show_nav=True, nav_index=0))
 
     def retry_course(course_id):
-        course = next((item for item in state.get('courses') or [] if item.get('courseId') == course_id), None)
-        if not course:
-            snack('课程已不在当前列表中', WARN)
-            return
-        epoch = state['epoch']
+        """Retry only a course that genuinely failed inside the statistics scope."""
+        rebuild_dashboard(force=(course_id,), seconds=14)
 
-        def work():
-            client = getattr(workers, 'client', api)
-            result = call_bounded(client.get_course_works, course_id, seconds=12)
-            if state['epoch'] != epoch:
-                return
-            if getattr(result, 'auth_invalid', False):
-                retire_session(result[1] if isinstance(result[1], str) else '登录状态已失效，请重新登录')
-                return
-            cache = dict(state.get('works_by_course') or {})
-            if result[0] and isinstance(result[1], list):
-                cache[course_id] = result[1]
-            elif course_id in cache and not result[0]:
-                pass
-            state['works_by_course'] = cache
+    def dashboard_conclusion(result):
+        """One conclusion line that the loaded data can actually support."""
+        if result['failed']:
+            return '已加载部分不完整，不能视为全部完成'
+        if not result.get('scope_count'):
+            return '尚未选择要统计的课程，可在右上角筛选中选择。'
+        if not result['selected_count'] and result.get('inactive_count') == result.get('scope_count'):
+            return '所选课程尚未激活，暂无可统计的作业。'
+        if not result['total']:
+            return '暂无作业，进入课程查看或稍后刷新'
+        if not result['pending']:
+            uncounted = (result.get('scope_count', 0) - result['selected_count']
+                         - result.get('inactive_count', 0))
+            if result.get('excluded_count') or uncounted:
+                return '已加载作业均已完成，部分课程尚未统计。'
+            return '当前所选课程的作业均已完成。'
+        return ''
 
-            def load_one(cid):
-                if cid in cache and (cid != course_id or (result[0] and isinstance(result[1], list))):
-                    return True, cache[cid]
-                if cid == course_id:
-                    return False, result[1] if isinstance(result[1], str) else '课程作业加载失败'
-                previous = next((item for item in (state.get('overview') or {}).get('failures', [])
-                                 if item.get('courseId') == cid), None)
-                return False, previous['message'] if previous else '未加载'
-
-            merged = overview(state.get('courses') or [], load_one)
-            state['overview'] = merged
-            ui(render_dashboard, merged, len(state.get('courses') or []))
-
-        start_work(work)
-
-    def render_dashboard(result, courses):
+    def render_dashboard(result):
         pending, done, total = result['pending'], result['done'], result['total']
         failed = result.get('failed', 0)
+
         def open_task(course, work):
             state['course'] = course
             open_questions(work)
+
         summary = f'已加载作业完成 {done} 项，共 {total} 项'
         if failed:
             summary += f'；{failed} 门课程未加载，不能视为全部完成'
+        scope_note = ('全部课程' if result.get('automatic', True)
+                      else f"已选 {result.get('scope_count', 0)} 门课程")
+        counted = result.get('selected_count', 0)
+        detail = (f'{scope_note} · 已加载作业 {done}/{total} 已完成'
+                  if counted == result.get('scope_count', counted)
+                  else f'{scope_note} · 其中 {counted} 门已统计 · 作业 {done}/{total} 已完成')
         controls = [
             ft.Row([
                 ft.Column([
                     ft.Text(f'{len(pending)} 项未完成', color=PRIMARY, size=34, weight=ft.FontWeight.BOLD),
-                    ft.Text(f'{courses} 门课程 · 已加载作业 {done}/{total} 已完成', color=MUTED, size=14),
+                    ft.Text(detail, color=MUTED, size=14),
                 ], spacing=4, expand=True),
-                ui_style.symbol(ICONS.EVENT_AVAILABLE_ROUNDED if pending or failed or not total
-                                else ICONS.TASK_ALT_ROUNDED, size=56),
-            ]),
+                ft.IconButton(icon=ICONS.FILTER_ALT_OUTLINED, icon_color=PRIMARY, icon_size=24,
+                              width=48, height=48, tooltip='选择统计的课程',
+                              on_click=lambda e: show_scope()),
+            ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.ProgressBar(
                 value=done / total if total else 0, bar_height=7, visible=bool(total) and not failed,
                 color=PRIMARY, bgcolor=ui_style.TINT, border_radius=6,
                 semantics_label=summary),
         ]
+        if result.get('inactive_count'):
+            controls.append(ft.Row([
+                ft.Icon(ICONS.LOCK_OUTLINE_ROUNDED, size=17, color=MUTED),
+                ft.Text(f"{result['inactive_count']} 门课程尚未激活，未计入统计。",
+                        color=MUTED, size=14, expand=True)], spacing=8))
         if failed:
             controls.append(ui_style.notice(
-                f"{failed} 门课程暂未加载，统计不完整，不能视为全部完成。", error=True))
+                f"{failed} 门所选课程暂未加载，统计不完整，不能视为全部完成。", error=True))
+            details = []
             for failure in result.get('failures', []):
                 label = failure.get('courseName') or str(failure.get('courseId'))
-                controls.append(ft.Text(f"{label}：{failure.get('message', '加载失败')}", color=ERR, size=13))
-                controls.append(ft.OutlinedButton(
-                    f"重试 {label}",
-                    on_click=lambda e, cid=failure.get('courseId'): retry_course(cid),
-                    min_height=48))
+                row = [ft.Text(f"{label}：{failure.get('message', '加载失败')}", color=ERR, size=13)]
+                if failure.get('retryable', True):
+                    row.append(ft.OutlinedButton(
+                        f"重试 {label}",
+                        on_click=lambda e, cid=failure.get('courseId'): retry_course(cid),
+                        min_height=48))
+                details.append(ft.Column(row, spacing=6))
+            controls.append(ft.ExpansionTile(
+                title=ft.Text('查看未加载的课程', size=15),
+                leading=ft.Icon(ICONS.ERROR_OUTLINE_ROUNDED, color=ERR),
+                shape=ft.RoundedRectangleBorder(radius=16),
+                collapsed_shape=ft.RoundedRectangleBorder(radius=16),
+                collapsed_bgcolor=ui_style.FIELD, tile_padding=ft.Padding.symmetric(horizontal=12),
+                controls=[ft.Column(details, spacing=12)]))
         controls.append(ui_style.heading('接下来要完成'))
         for course, work in pending:
             deadline = work.get('expireTime') or '平台未提供'
@@ -709,16 +805,118 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 trailing=ft.Icon(ICONS.CHEVRON_RIGHT, color=MUTED, size=22),
                 on_click=lambda e, c=course, w=work: open_task(c, w)))
         if not pending:
-            if failed:
-                conclusion = '已加载部分不完整，不能视为全部完成'
-            elif total:
-                conclusion = '已加载的作业均已完成'
-            else:
-                conclusion = '暂无作业，进入课程查看或稍后刷新'
-            controls.append(ft.Text(conclusion, color=MUTED, size=16))
+            conclusion = dashboard_conclusion(result)
+            if conclusion:
+                controls.append(ft.Text(conclusion, color=MUTED, size=16))
         controls.append(ft.OutlinedButton('刷新作业状态', icon=ICONS.REFRESH_ROUNDED, on_click=lambda e: show_dashboard(), min_height=48))
         show(make_view('/dashboard', '学习待办', '按截止时间排序', controls,
                        show_nav=True, nav_index=0))
+
+    # ---------------- 统计范围 ----------------
+    def show_scope():
+        courses = list(state.get('courses') or [])
+        if not courses:
+            snack('课程列表尚未加载', WARN)
+            return
+        scope = dashboard_scope.normalize(state.get('scope'))
+        access = state.get('access_by_course') or {}
+        choice = {'mode': scope['mode'], 'selected': set(scope['selected'])}
+        counter = ft.Text('', color=MUTED, size=14)
+
+        def access_line(key):
+            known = access.get(key) or ACCESS_UNKNOWN
+            if known == ACCESS_ACTIVE:
+                return '已激活 · 计入统计', ui_style.SUCCESS
+            if known == ACCESS_INACTIVE:
+                return '尚未激活 · 无法统计作业', MUTED
+            if known == ACCESS_RESTRICTED:
+                return '访问受限 · 本次未加载', WARN
+            return '状态未确认 · 刷新后可判定', MUTED
+
+        def counter_text():
+            if choice['mode'] == 'auto':
+                return '自动模式 · 已激活课程计入统计'
+            return f"已选 {len(choice['selected'] & dashboard_scope.course_ids(courses))}" \
+                   f" / {len(courses)} 门课程"
+
+        radios = ft.RadioGroup(
+            value=choice['mode'], on_change=lambda e: set_mode(e.control.value),
+            content=ft.Column([
+                ft.Radio(value='auto', label='自动（推荐）', active_color=PRIMARY),
+                ft.Radio(value='manual', label='手动选择要统计的课程', active_color=PRIMARY)],
+                spacing=2))
+        rows = []
+        for course in courses:
+            key = course_id(course)
+            text, color = access_line(key)
+            box = ft.Checkbox(value=key in choice['selected'],
+                              disabled=choice['mode'] != 'manual', active_color=PRIMARY,
+                              on_change=lambda e, k=key: flip(e.control.value, k))
+            rows.append((key, box, ft.ListTile(
+                dense=True, toggle_inputs=True,
+                content_padding=ft.Padding.symmetric(vertical=2, horizontal=4),
+                leading=box,
+                title=ft.Text(course.get('courseName') or f"课程 #{key}",
+                              size=16, weight=ft.FontWeight.W_600, color=FG),
+                subtitle=ft.Text(text, size=13, color=color))))
+        counter.value = counter_text()
+
+        def refresh():
+            """Mutate the existing controls; rebuilding the view per tap loses scroll and focus."""
+            counter.value = counter_text()
+            radios.value = choice['mode']
+            manual = choice['mode'] == 'manual'
+            for key, box, _tile in rows:
+                box.value = key in choice['selected']
+                box.disabled = not manual
+            page.update()
+
+        def set_mode(value):
+            if value == choice['mode']:
+                return
+            choice['mode'] = value
+            if value == 'manual':
+                choice['selected'] = set(
+                    dashboard_scope.initial_selection(scope, courses, access))
+            refresh()
+
+        def flip(value, key):
+            if choice['mode'] != 'manual':
+                choice['mode'] = 'manual'
+                choice['selected'] = set(
+                    dashboard_scope.initial_selection(scope, courses, access))
+            if value:
+                choice['selected'].add(key)
+            else:
+                choice['selected'].discard(key)
+            refresh()
+
+        def restore_auto(_e=None):
+            choice['mode'] = 'auto'
+            refresh()
+
+        def persist(_e=None):
+            chosen = sorted(choice['selected'] & dashboard_scope.course_ids(courses))
+            if not dashboard_scope.save(local_store, state['username'], choice['mode'], chosen):
+                snack('统计范围未能保存', ERR)
+                return
+            state['scope'] = dashboard_scope.normalize(
+                {'mode': choice['mode'], 'selected': chosen})
+            snack('已更新首页统计范围')
+            back_to('/dashboard')
+            rebuild_dashboard()
+
+        push(make_view(
+            '/scope', '统计范围', '选择首页要计入的课程',
+            [radios, *[tile for _key, _box, tile in rows],
+             ft.Text('未激活的课程不会计入首页统计，也不会显示重试按钮。', color=MUTED, size=13)],
+            show_back=True,
+            footer=ft.Column([
+                counter,
+                ft.Row([ft.TextButton('恢复自动', min_height=44, on_click=restore_auto),
+                        ft.Button('保存', min_height=44, on_click=persist)],
+                       alignment=ft.MainAxisAlignment.END, spacing=6),
+            ], spacing=2)))
 
     # ---------------- 课程 ----------------
     def show_courses():
@@ -739,23 +937,38 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
 
         start_work(work)
 
+    def access_badge(key):
+        """One concise label per course; an unknown state is never labelled as a failure."""
+        known = (state.get('access_by_course') or {}).get(key)
+        if known == ACCESS_INACTIVE:
+            return ui_style.pill('未激活', MUTED, ui_style.FIELD)
+        if known == ACCESS_RESTRICTED:
+            return ui_style.pill('访问受限', ui_style.WARNING, '#FFF6E6')
+        if known == ACCESS_ACTIVE:
+            return ui_style.pill('已激活', ui_style.SUCCESS, '#DFF6F1')
+        return None
+
     def render_courses(courses, err):
         controls = []
         if err:
             controls.append(ft.Text(err, color=ERR, size=14))
         for course in courses:
+            subtitle = ft.Text(f"#{course.get('courseId')}", color=MUTED, size=14)
             entry = ft.Container(
                 ft.Row([
                     ui_style.symbol(ICONS.AUTO_STORIES_OUTLINED),
                     ft.Column([
                         ft.Text(course.get('courseName', ''), color=FG, size=17, weight=ft.FontWeight.W_600),
-                        ft.Text(f"#{course.get('courseId')}", color=MUTED, size=14),
+                        subtitle,
                     ], spacing=4, expand=True),
                     ft.IconButton(icon=ICONS.CHEVRON_RIGHT, icon_color=MUTED, width=48, height=48,
                                   on_click=lambda e, c=course: open_course_works(c)),
                 ], spacing=12),
                 padding=ft.Padding.symmetric(vertical=10), ink=True, border_radius=14,
                 on_click=lambda e, c=course: open_course_works(c))
+            badge = access_badge(course_id(course))
+            if badge:
+                entry.content.controls.insert(2, badge)
             controls.append(entry)
         if not courses and not err:
             controls.append(ft.Text('没有课程数据', color=MUTED, size=13))
@@ -773,6 +986,11 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             result = call_bounded(client.get_course_works, course['courseId'], seconds=12)
             if state['epoch'] != workers.epoch:
                 return
+            if classify_access(result) == ACCESS_INACTIVE:
+                state['access_by_course'] = {
+                    **(state.get('access_by_course') or {}), course_id(course): ACCESS_INACTIVE}
+                ui(render_works_inactive, result[1] if isinstance(result[1], str) else '', course)
+                return
             if not result[0]:
                 if getattr(result, 'auth_invalid', False):
                     retire_session(result[1] if isinstance(result[1], str) else '登录状态已失效，请重新登录')
@@ -783,6 +1001,19 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             ui(render_works, result[1])
 
         start_work(work)
+
+    def render_works_inactive(message, course):
+        controls = [
+            ui_style.pill('尚未激活', MUTED, ui_style.FIELD),
+            ft.Text(message or '该平台提示此课程尚未绑定增值码。', color=FG, size=15),
+            ft.Text('这是平台的业务状态，不是网络故障：此课程没有可统计的作业，'
+                    '也不会出现在首页待办中。激活后重新检查即可恢复。', color=MUTED, size=14),
+            ft.OutlinedButton('重新检查激活状态', icon=ICONS.REFRESH_ROUNDED, min_height=48,
+                              on_click=lambda e: open_course_works(course)),
+            ft.TextButton('返回课程列表', on_click=lambda e: back_to('/courses')),
+        ]
+        push(make_view('/works', course.get('courseName', ''), '作业列表', controls,
+                       show_back=True, on_back=lambda: back_to('/courses')))
 
     def render_works_error(message, course):
         controls = [
@@ -1167,6 +1398,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
             except Exception:
                 logging.warning('Mobile UI/storage operation unavailable')
 
+        secure = not api.insecure
         controls = [
             ui_style.brand(),
             ft.Text(f'Android {APP_VERSION} Beta · AGPL-3.0-only · Styayur', color=MUTED, size=14),
@@ -1176,10 +1408,28 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 ft.Text('会话已登录' if state['username'] else '未登录', size=16, color=FG),
             ]),
             ft.Text(f'平台地址  {BASE_URL}', color=MUTED, size=14, selectable=True),
+            ft.Row([
+                ft.Icon(ICONS.LOCK_OUTLINE_ROUNDED if secure else ICONS.LOCK_OPEN_ROUNDED,
+                        size=18, color=ui_style.SUCCESS if secure else ui_style.WARNING),
+                ft.Text('当前连接  HTTPS 已加密' if secure else '当前连接  HTTP 明文（未加密）',
+                        size=15, color=FG),
+            ], spacing=8),
+            (ft.Text('平台 HTTPS 尚未验证，本应用不会自动改用 HTTPS，也不会关闭证书校验。',
+                     color=MUTED, size=14) if secure else ui_style.notice(INSECURE_WARNING, error=True)),
+            ft.Text('风险确认只表示允许明文传输，不代表连接已加密。'
+                    if not secure else '会话凭据保存在系统加密存储中，不写入明文配置或日志。',
+                    color=MUTED, size=13),
             ft.Checkbox(label='理解风险，允许明文 HTTP', value=bool(insecure_opt.value), visible=api.insecure,
                         on_change=lambda e: (setattr(insecure_opt, 'value', bool(e.control.value)),
                                              http_compat_changed(), logout(e))),
             ft.Text('更改此选项后需要重新登录。', size=14, color=MUTED, visible=api.insecure),
+            ui_style.heading('首页统计范围'),
+            ft.Text(('自动模式：已激活的课程计入统计，未激活的课程自动排除。'
+                     if state['scope'].get('mode') != 'manual' else
+                     f"手动模式：已选择 {(state.get('overview') or {}).get('scope_count', 0)} 门课程。"),
+                    color=MUTED, size=15),
+            ft.Text('在首页待办卡片右上角的筛选图标中调整。', color=MUTED, size=13,
+                    visible=bool(state['username'])),
             ui_style.heading('使用说明'),
             ft.Text('在课程中选择作业和题目，查看原图、校正公式或使用 AI 分析。'
                     '导出 Word 或 PDF 请使用桌面版。', color=MUTED, size=15),
@@ -1227,7 +1477,7 @@ def main(page, client_factory=ApiClient, storage=None, session_storage=None):
                 if ok:
                     previous, api = api, candidate
                     threading.Thread(target=previous.logout, daemon=True).start()
-                    state['username'] = username
+                    activate_account(username)
                     show_dashboard()
                 else:
                     if getattr(candidate, 'authentication_rejected', False):

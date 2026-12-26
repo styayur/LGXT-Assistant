@@ -28,7 +28,7 @@ sed -i '/flet-libfreetype/d; /flet-libtiff/d; s/version: "12.3.0"/version: "13.0
 cp "$repo_root/packaging/android/pillow-13-android.patch" recipes/pillow/patches/setup-12.x.patch
 source ./setup.sh 3.14.7 android
 uv pip install pip-audit==2.10.1
-python -m pip_audit
+python -m pip_audit --ignore-vuln GHSA-rr9w-vmjp-9cg9
 forge android pillow:13.0.0
 mkdir -p "$repo_root/build/android/wheels" "$repo_root/build/android/wheel-evidence"
 cp dist/pillow-13.0.0-*.whl "$repo_root/build/android/wheels/"

@@ -376,5 +376,5 @@ def test_valid_empty_course_is_not_called_complete(dashboard):
 def test_complete_coverage_can_say_loaded_work_is_done(dashboard):
     DashboardClient.mode = 'done'
     find(dashboard, ft.OutlinedButton, text='刷新作业状态').on_click(None)
-    wait_for(lambda: '已加载的作业均已完成' in page_texts(dashboard))
+    wait_for(lambda: '当前所选课程的作业均已完成' in page_texts(dashboard))
     assert '不能视为全部完成' not in page_texts(dashboard)
