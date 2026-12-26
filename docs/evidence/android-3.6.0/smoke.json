@@ -1,0 +1,54 @@
+{
+  "measurements": {
+    "current": {
+      "activityMs": 1760,
+      "loginVisibleMs": 4819,
+      "pssKiB": 157845,
+      "apkBytes": 117494082,
+      "installedBaseApkBytes": 117494082,
+      "installedHashMatched": true,
+      "libraryNavigationMs": 2652
+    }
+  },
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "apkSha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "abi": "x86_64",
+  "android": "15",
+  "fixture": false,
+  "syntheticDocuments": true,
+  "passed": [
+    "install",
+    "first launch",
+    "HTTP blocked with dummy credentials",
+    "offline library",
+    "ordinary release APK imports a synthetic document through native picker",
+    "same-certificate reinstall (notes checked after restart)",
+    "note survives process termination",
+    "system back navigation",
+    "native file-picker backup export/import",
+    "background resume",
+    "force-stop restart"
+  ],
+  "historicalUpgradeIncompatible": null,
+  "previousBetaInPlaceUpgrade": false,
+  "previousBetaApk": null,
+  "previousBetaApkSha256": null,
+  "credentialFreeNetworkProbe": null,
+  "editorProtection": {
+    "package": "io.github.styayur.lgxt_assistant_mobile",
+    "inputType": 524417,
+    "imeOptions": 50331654,
+    "verified": true,
+    "nativeInputViewReady": true,
+    "masked": true,
+    "beforeProtectedFieldInjection": true,
+    "emptyFieldsAtProbe": true,
+    "apkSha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e"
+  },
+  "not_covered": [
+    "real platform",
+    "paid provider",
+    "physical ARM64 device",
+    "vendor-specific behaviour"
+  ]
+}

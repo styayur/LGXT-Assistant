@@ -1,0 +1,355 @@
+{
+  "releaseSource": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+  "requiredEvidenceRuns": [
+    51941356684,
+    51941356564,
+    51941356621,
+    51941356012,
+    51941405914,
+    51941415357,
+    51942753277,
+    51943957375
+  ],
+  "local": {
+    "python": "3.13.18",
+    "pytestPassed": 378,
+    "added": 32,
+    "warning": "legacy desktop theme",
+    "additionalStreamTests": 2,
+    "intermediateFailure": "375/376, desktop formula render timeout",
+    "npmCi": true,
+    "npmBuild": true,
+    "banditIssues": 0,
+    "reportBranch": {
+      "coldRun": {
+        "passed": 378,
+        "failed": 2,
+        "reason": "test_real_pinned_offline_renderer_is_bounded fraction and square root renderer-timeout"
+      },
+      "afterMatplotlibWarmup": {
+        "passed": 380,
+        "failed": 0,
+        "warnings": 1
+      },
+      "changedTimeouts": false
+    }
+  },
+  "exceptions": [
+    {
+      "id": 51939223373,
+      "attempt": 1,
+      "stage": "failure",
+      "error": "No refresh control after synthetic login"
+    },
+    {
+      "id": 51939223373,
+      "attempt": 2,
+      "stage": "partial",
+      "error": "No refresh control after synthetic login"
+    },
+    {
+      "id": 51939270069,
+      "error": "Install location parser rejected randomized path. Excluded from release."
+    },
+    {
+      "id": 51941410527,
+      "diagnosticOnly": true,
+      "build": 51939270069
+    }
+  ],
+  "runs": {
+    "51938870103": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:07:01Z",
+      "headSha": "c261c88c79b72b6bbee262a1091760c72e9b2a9a",
+      "jobs": {
+        "Analyze (javascript-typescript)": "success",
+        "Analyze (python)": "success",
+        "Analyze (java-kotlin)": "success",
+        "Analyze (actions)": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:08:32Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51938870103",
+      "workflowName": "CodeQL"
+    },
+    "51938875758": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:07:03Z",
+      "headSha": "c261c88c79b72b6bbee262a1091760c72e9b2a9a",
+      "jobs": {
+        "dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:07:58Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51938875758",
+      "workflowName": "Security"
+    },
+    "51938875801": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:07:03Z",
+      "headSha": "c261c88c79b72b6bbee262a1091760c72e9b2a9a",
+      "jobs": {
+        "Offline equation export roundtrip": "success",
+        "frontend": "success",
+        "python": "success",
+        "Android Flet renderer (synthetic browser)": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:09:48Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51938875801",
+      "workflowName": "Verify"
+    },
+    "51938875836": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:07:04Z",
+      "headSha": "c261c88c79b72b6bbee262a1091760c72e9b2a9a",
+      "jobs": {
+        "android-dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:07:31Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51938875836",
+      "workflowName": "Android dependency gate"
+    },
+    "51939223373": {
+      "attempt": 2,
+      "conclusion": "failure",
+      "createdAt": "2026-12-26T11:10:14Z",
+      "headSha": "2ec87717c6372827863f4308de3e2e15e36e452f",
+      "jobs": {
+        "Android Flet renderer (synthetic browser)": "failure",
+        "python": "success",
+        "frontend": "success",
+        "Offline equation export roundtrip": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:19:50Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51939223373",
+      "workflowName": "Verify"
+    },
+    "51939270069": {
+      "attempt": 1,
+      "conclusion": "failure",
+      "createdAt": "2026-12-26T11:10:38Z",
+      "headSha": "2ec87717c6372827863f4308de3e2e15e36e452f",
+      "jobs": {
+        "validate-request": "success",
+        "build-apk": "success",
+        "input-fidelity": "skipped",
+        "sign-apk": "success",
+        "emulator": "failure",
+        "upgrade-3-3-2": "failure"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:25:02Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51939270069",
+      "workflowName": "Android APK"
+    },
+    "51939275636": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:10:41Z",
+      "headSha": "2ec87717c6372827863f4308de3e2e15e36e452f",
+      "jobs": {
+        "validate-request": "success",
+        "input-fidelity": "success",
+        "build-apk": "skipped",
+        "sign-apk": "skipped",
+        "emulator": "skipped",
+        "upgrade-3-3-2": "skipped"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:28:11Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51939275636",
+      "workflowName": "Android APK"
+    },
+    "51941012068": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:26:41Z",
+      "headSha": "69777bc4f75e55626d373038f010814cee002480",
+      "jobs": {
+        "python": "success",
+        "Android Flet renderer (synthetic browser)": "success",
+        "frontend": "success",
+        "Offline equation export roundtrip": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:29:16Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941012068",
+      "workflowName": "Verify"
+    },
+    "51941012069": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:26:41Z",
+      "headSha": "69777bc4f75e55626d373038f010814cee002480",
+      "jobs": {
+        "dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:27:16Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941012069",
+      "workflowName": "Security"
+    },
+    "51941012118": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:26:41Z",
+      "headSha": "69777bc4f75e55626d373038f010814cee002480",
+      "jobs": {
+        "android-dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:27:07Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941012118",
+      "workflowName": "Android dependency gate"
+    },
+    "51941356012": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:05Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "Analyze (javascript-typescript)": "success",
+        "Analyze (java-kotlin)": "success",
+        "Analyze (python)": "success",
+        "Analyze (actions)": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:33:38Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941356012",
+      "workflowName": "CodeQL"
+    },
+    "51941356564": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:05Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "android-dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:31:40Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941356564",
+      "workflowName": "Android dependency gate"
+    },
+    "51941356621": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:05Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "dependencies": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:31:58Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941356621",
+      "workflowName": "Security"
+    },
+    "51941356684": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:05Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "frontend": "success",
+        "python": "success",
+        "Offline equation export roundtrip": "success",
+        "Android Flet renderer (synthetic browser)": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:34:43Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941356684",
+      "workflowName": "Verify"
+    },
+    "51941405914": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:29Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "validate-request": "success",
+        "build-apk": "success",
+        "input-fidelity": "skipped",
+        "sign-apk": "success",
+        "emulator": "success",
+        "upgrade-3-3-2": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:51:36Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941405914",
+      "workflowName": "Android APK"
+    },
+    "51941410527": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:31Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "acceptance": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:42:09Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941410527",
+      "workflowName": "Android signed artifact acceptance"
+    },
+    "51941415357": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:30:34Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "validate-request": "success",
+        "input-fidelity": "success",
+        "build-apk": "skipped",
+        "sign-apk": "skipped",
+        "upgrade-3-3-2": "skipped",
+        "emulator": "skipped"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:48:02Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51941415357",
+      "workflowName": "Android APK"
+    },
+    "51942753277": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:42:51Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "acceptance": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:52:56Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51942753277",
+      "workflowName": "Android signed artifact acceptance"
+    },
+    "51943957375": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-26T11:54:11Z",
+      "headSha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+      "jobs": {
+        "publish": "success",
+        "public-smoke": "success"
+      },
+      "status": "completed",
+      "updatedAt": "2026-12-26T11:59:53Z",
+      "url": "https://github.com/styayur/LGXT-Assistant/actions/runs/51943957375",
+      "workflowName": "Publish verified Android Beta"
+    }
+  },
+  "releaseRef": {
+    "ref": "refs/tags/v3.6.0-android",
+    "type": "commit",
+    "sha": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+    "latestBefore": "v4.1.0-web",
+    "latestAfter": "v4.1.0-web"
+  }
+}

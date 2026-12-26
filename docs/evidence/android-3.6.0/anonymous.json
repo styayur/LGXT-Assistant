@@ -1,0 +1,73 @@
+{
+  "verified": true,
+  "tag": "v3.6.0-android",
+  "url": "https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android",
+  "source": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+  "assets": {
+    "ANDROID-GUIDE.md": {
+      "sha256": "7a2a2b1f7ba29f4ae5182a5c696189b2ba5306d041ed122b3307fdc5cf8d731a",
+      "bytes": 11756
+    },
+    "APK-IDENTITY.json": {
+      "sha256": "a70692dea0e67c7af6d33c8469dbf323c7443fabd769d92d4cecec0e3cdfb2f3",
+      "bytes": 829
+    },
+    "LGXT-Assistant-Android-v3.6.0.apk": {
+      "sha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+      "bytes": 117494082
+    },
+    "LICENSE": {
+      "sha256": "79735a75d0274d2a5dcc240d11a0f81e34cfc3533939b7fce8e84e35a150a238",
+      "bytes": 34255
+    },
+    "NOTICE.md": {
+      "sha256": "14514368c28fba9f9c8719ac7ab571f04184a7aaf9f6f0540668c18d83b094f2",
+      "bytes": 3558
+    },
+    "SHA256SUMS.txt": {
+      "sha256": "b0404d2bba12e6fa5bd7fd2e055abbdc45ebcf6d775fe4311e85c7422f7086db",
+      "bytes": 499
+    },
+    "THIRD-PARTY.txt": {
+      "sha256": "8cd27d0e854c41e6eea70f13284df884f3c7668e16f2743d750d98a2d2cafa9d",
+      "bytes": 1496220
+    }
+  },
+  "draft": false,
+  "anonymous": true,
+  "metadataSource": "Authenticated GitHub API for public release metadata only. All 7 asset downloads via anonymous HTTPS.",
+  "prerelease": true,
+  "publishedAt": "2026-12-26T11:55:06Z",
+  "name": "LGXT Assistant Android v3.6.0 Beta — Continuity",
+  "sdk": {
+    "nativeLibraries": {
+      "arm64-v8a": 79,
+      "x86_64": 79
+    },
+    "apk": "LGXT-Assistant-Android-v3.6.0.apk",
+    "sha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+    "certificateSha256": "0ec0084b65aff166d379206ca244ea54904511e95573b15fd2159bd4bd604114",
+    "debugTestOnly": false,
+    "package": "io.github.styayur.lgxt_assistant_mobile",
+    "version": "3.6.0",
+    "versionCode": 11,
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "signatureVerified": true,
+    "fixture": false,
+    "appPayloadSha256": "4fdb5cd951005e8c1a18b0a00939bb0b5ddbb0b621007555854edc9332324c34",
+    "sdk": [
+      "sdkVersion:'24'",
+      "targetSdkVersion:'36'"
+    ],
+    "signatureSchemes": [
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "jarCertificateEntry": "META-INF/CERT.RSA",
+    "sourceCommit": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9"
+  }
+}

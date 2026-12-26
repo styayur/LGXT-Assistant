@@ -1,0 +1,62 @@
+{
+  "run": 51941356684,
+  "source": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+  "stage": [
+    "home",
+    "scope",
+    "courses",
+    "complete",
+    "partial",
+    "failure",
+    "settings"
+  ],
+  "browser": "Playwright, synthetic Flet UI",
+  "sha256": {
+    "android-3.6.0-360-fixture.png": "46d6e399eb7d451802b6a9780003fc730803023803832060e42a857b70e67868",
+    "android-3.6.0-courses-fixture.png": "27c5be3c3049859465a376b1409a1784ec925d923387cc6b7095034eeba9c56b",
+    "android-3.6.0-dark-fixture.png": "46d6e399eb7d451802b6a9780003fc730803023803832060e42a857b70e67868",
+    "android-3.6.0-dashboard-fixture.png": "8ff1d45933ef98505fd4bf18d90d07981450ba3b708a98270cce99def87a5c18",
+    "android-3.6.0-focus-complete-fixture.png": "eeba31568e68231b4c67bd378d538a271633723963c4b5e945b9b694df768e70",
+    "android-3.6.0-focus-courses-fixture.png": "afd5da0bab786581dc9058fd90cf8ea48871f4378792903c5832d90871c803a9",
+    "android-3.6.0-focus-failure-fixture.png": "7b579f61ca4d0989a405db8a0c238e967c1ebd4e9b09f392b1aeb1e46b035759",
+    "android-3.6.0-focus-home-fixture.png": "d34f4acef0d74c3fb4a2c4f511560bb6d0973f4c6f0dfff86baac1199612d11a",
+    "android-3.6.0-focus-inactive-detail-fixture.png": "57b531b15708700e7cfc5a515781bd50ff4c7c2c49e9a9bcb6d6050a471db56e",
+    "android-3.6.0-focus-partial-fixture.png": "e287426de35ea191c9870cb05c97bcf7914041185f44f52444bc76aa923a86a2",
+    "android-3.6.0-focus-scope-fixture.png": "77efae609e139ff2eef5ae543a610252ddc93cfc3d587249a0d1d93ae9c69586",
+    "android-3.6.0-focus-scope-saved-fixture.png": "57f3a205b35aac40217ccfec695af0652e2e8dbcfedb0a16884439056c28b0d8",
+    "android-3.6.0-focus-settings-fixture.png": "de1e0d04f057de13a8a6e429e8d2fa91be88521d9bb9c241ead3298c5c6ca65a",
+    "android-3.6.0-keyboard-height-fixture.png": "213061b941153ae76aa739ae071e00820bc8b132c9b0d57de5f622eb4cfaa189",
+    "android-3.6.0-landscape-fixture.png": "eea9ec31dc05a4fd8dc0c159cd4ea9d554d08d60f647afd76ad446161b7d51df",
+    "android-3.6.0-library-fixture.png": "8334127d30f6b090496bdb02f0ab03c5dc945fe5597f836bf10b35320d156936",
+    "android-3.6.0-login-fixture.png": "ded7197ef57103280944e0d9020a788997c1428dcc1814a3ffca554639d6bdcf",
+    "android-3.6.0-question-fixture.png": "dd0ce9ba1b065e64cb7f0ac2abebbbab024ba6e9d7780fe20072861863d953a8",
+    "android-3.6.0-settings-fixture.png": "1734c452f1a9a56ceb8e8394428b673a6f7014eda96ac8c98df9fef1adb8554a"
+  },
+  "additionalPreview": {
+    "viewport": [
+      360,
+      740
+    ],
+    "chromiumDefaultFontPx": 20,
+    "items": 9,
+    "firstAttempt": "Navigation timeout without FLET_FORCE_WEB_SERVER. Corrected to headless server environment.",
+    "sha256": {
+      "long": "0f85dd7ccf2e2f38e1874d59c98b9fc4ee428fca531a30f709c82b74a33a4874",
+      "scroll": "601f88d14cafb541739ddd4cd366427917174810f746c8f9dab7104d6e9a6c7d"
+    }
+  },
+  "localProbes": [
+    {
+      "case": "network",
+      "passed": true
+    },
+    {
+      "case": "network",
+      "passed": true
+    },
+    {
+      "case": "network",
+      "passed": true
+    }
+  ]
+}

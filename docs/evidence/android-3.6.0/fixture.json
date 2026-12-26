@@ -1,0 +1,88 @@
+{
+  "measurements": {
+    "current": {
+      "activityMs": 974,
+      "loginVisibleMs": 6394,
+      "pssKiB": 166418,
+      "apkBytes": 65410871,
+      "installedBaseApkBytes": 65410871,
+      "installedHashMatched": true
+    },
+    "cacheVisibleMs": 4031,
+    "syntheticRevalidateVisibleMs": 2044
+  },
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "apkSha256": "289f5515bf205fed35b8b1645be5da4a56c22d94e20bad32b6439301cd9347b8",
+  "abi": "x86_64",
+  "android": "15",
+  "fixture": true,
+  "syntheticDocuments": true,
+  "passed": [
+    "install",
+    "first launch",
+    "automatic note save after keyboard edit",
+    "fixture-only explicit HTTP approval completes without a server login request",
+    "fixture course/assignment/question",
+    "submission cancel and confirm (no server)",
+    "note edit and save",
+    "unconfirmed vision rejected before provider request",
+    "offline snapshot after process kill and synthetic revalidation on reconnect",
+    "device encrypted synthetic token session restores after process termination and validates",
+    "note survives process termination",
+    "system back navigation",
+    "native file-picker backup export/import",
+    "logout clears device session across process termination",
+    "account notes hidden from unassigned offline library after logout",
+    "background resume",
+    "force-stop restart"
+  ],
+  "historicalUpgradeIncompatible": null,
+  "previousBetaInPlaceUpgrade": false,
+  "previousBetaApk": null,
+  "previousBetaApkSha256": null,
+  "credentialFreeNetworkProbe": {
+    "baseUrl": "http://lgxt.wutp.com.cn/api",
+    "results": [
+      {
+        "endpoint": "login",
+        "credentialsSent": false,
+        "status": 200,
+        "setCookiePresent": false,
+        "code": 500,
+        "responseKeys": [
+          "code",
+          "msg"
+        ]
+      },
+      {
+        "endpoint": "userInfo",
+        "credentialsSent": false,
+        "status": 200,
+        "setCookiePresent": false,
+        "code": -1,
+        "responseKeys": [
+          "code",
+          "msg"
+        ]
+      }
+    ],
+    "realLoginVerified": false
+  },
+  "editorProtection": {
+    "package": "io.github.styayur.lgxt_assistant_mobile",
+    "inputType": 524417,
+    "imeOptions": 50331654,
+    "verified": true,
+    "nativeInputViewReady": true,
+    "masked": true,
+    "beforeProtectedFieldInjection": true,
+    "emptyFieldsAtProbe": true,
+    "apkSha256": "289f5515bf205fed35b8b1645be5da4a56c22d94e20bad32b6439301cd9347b8"
+  },
+  "not_covered": [
+    "real platform",
+    "paid provider",
+    "physical ARM64 device",
+    "vendor-specific behaviour"
+  ]
+}

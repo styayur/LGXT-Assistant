@@ -1,0 +1,268 @@
+{
+  "status": "BETA_RELEASED",
+  "source": "bd12450a5d5fd7e461766c3d45cdfa1f06350dc9",
+  "tag": "v3.6.0-android",
+  "url": "https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android",
+  "sha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "gates": [
+    {
+      "id": "G01",
+      "title": "源码及依赖基线",
+      "status": "PASS",
+      "evidence": [
+        "baseline.json",
+        "ci.json"
+      ],
+      "scope": "对照 3.5.0 正式版、施工前主线与未变的依赖约束。检查既有验收、公告及开放问题。"
+    },
+    {
+      "id": "G02",
+      "title": "Focus 回归",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "renderer.json"
+      ],
+      "scope": "保留统计范围、未激活课程、部分失败和明文告知断言。记录全部已知重试和超时。"
+    },
+    {
+      "id": "G03",
+      "title": "离线首页",
+      "status": "PASS",
+      "evidence": [
+        "fixture.json",
+        "session36.json"
+      ],
+      "scope": "合成会话经历强停和断网，显示历史快照与刷新入口。缓存零项不认定完成。"
+    },
+    {
+      "id": "G04",
+      "title": "刷新一致性",
+      "status": "PASS",
+      "evidence": [
+        "fixture.json",
+        "ci.json"
+      ],
+      "scope": "恢复连接后显式重新校验，测试过期请求、刷新期间退出、导航、空闲恢复和损坏快照。"
+    },
+    {
+      "id": "G05",
+      "title": "部分课程失败",
+      "status": "PASS",
+      "evidence": [
+        "renderer.json",
+        "ci.json"
+      ],
+      "scope": "验证失败详情、未激活排除、历史作业与已同步总数分离，畸形或不完整列表不能确认完成。"
+    },
+    {
+      "id": "G06",
+      "title": "账号与来源隔离",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "fixture.json"
+      ],
+      "scope": "同题号跨账号和来源隔离。退出后登录页仅能打开未归属库。"
+    },
+    {
+      "id": "G07",
+      "title": "自动保存与并发",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "fixture.json"
+      ],
+      "scope": "连续编辑、延迟落盘、过时计时器、权限与写盘失败。模拟器检查键盘输入后自动保存及手动保存。"
+    },
+    {
+      "id": "G08",
+      "title": "异常退出及草稿",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "fixture.json"
+      ],
+      "scope": "本地测试重开尚未转正的草稿，模拟器验证已保存笔记跨进程重启。"
+    },
+    {
+      "id": "G09",
+      "title": "迁移及回滚",
+      "status": "PASS",
+      "evidence": [
+        "upgrade35.json",
+        "upgrade332.json",
+        "ci.json"
+      ],
+      "scope": "保留 schema 1 未归属资料，验证替换前版本、原子写入失败及文件损坏恢复。"
+    },
+    {
+      "id": "G10",
+      "title": "会话与生命周期",
+      "status": "PASS",
+      "evidence": [
+        "fixture.json",
+        "ci.json"
+      ],
+      "scope": "后台切换、强停、加密恢复、合成断连、退出清除。单测覆盖过期、并发退出与离开模型页面。"
+    },
+    {
+      "id": "G11",
+      "title": "截止时间",
+      "status": "PASS",
+      "evidence": [
+        "ci.json"
+      ],
+      "scope": "UTC+8、跨年、显式偏移、今日及后三天、无效日期与缺时刻分组。"
+    },
+    {
+      "id": "G12",
+      "title": "ICS 导出",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "ics.json"
+      ],
+      "scope": "校验稳定 UID、中文折行、转义、UTC、跳过未知时间和敏感字段排除。第三方日历去重由接收端决定。"
+    },
+    {
+      "id": "G13",
+      "title": "本地资料",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "renderer.json"
+      ],
+      "scope": "检索、课程、收藏、错题、删除恢复、Markdown 与备份内容边界。"
+    },
+    {
+      "id": "G14",
+      "title": "界面与交互",
+      "status": "PASS",
+      "evidence": [
+        "renderer.json",
+        "input.json",
+        "fixture.json"
+      ],
+      "scope": "Flet 合成窄屏、横屏、键盘高度、深色系统，以及 Android 模拟器输入、返回与编辑。"
+    },
+    {
+      "id": "G15",
+      "title": "安全与隐私",
+      "status": "PASS",
+      "evidence": [
+        "baseline.json",
+        "ci.json",
+        "upgrade35.json"
+      ],
+      "scope": "依赖、Bandit、CodeQL、HTTP 拒绝路径和空字段输入法隐私位。保留既有 Pillow 单项豁免。"
+    },
+    {
+      "id": "G16",
+      "title": "性能对照",
+      "status": "PASS",
+      "evidence": [
+        "perf35.json",
+        "perf36.json",
+        "session35.json",
+        "session36.json",
+        "upgrade35.json"
+      ],
+      "scope": "同一主机合成资料和相同模拟器升级前后对照，记录样本与测量边界。"
+    },
+    {
+      "id": "G17",
+      "title": "签名与 APK",
+      "status": "PASS",
+      "evidence": [
+        "sdk.json",
+        "publication.json",
+        "alignment.json"
+      ],
+      "scope": "核对包名、版本、证书、签名方案、SDK 范围、双 ABI 和所有原生库 ELF 类型。"
+    },
+    {
+      "id": "G18",
+      "title": "正式 3.5.0 覆盖升级",
+      "status": "PASS",
+      "evidence": [
+        "upgrade35.json",
+        "independent.json"
+      ],
+      "scope": "API 35 模拟器安装公开历史 APK，写入旧笔记，覆盖到最终 APK 后重新打开。"
+    },
+    {
+      "id": "G19",
+      "title": "正式 3.3.2 覆盖升级",
+      "status": "PASS",
+      "evidence": [
+        "upgrade332.json"
+      ],
+      "scope": "API 36 模拟器从公开旧版直接升级，核对旧笔记。"
+    },
+    {
+      "id": "G20",
+      "title": "备份与恢复",
+      "status": "PASS",
+      "evidence": [
+        "upgrade35.json",
+        "upgrade332.json",
+        "fixture.json"
+      ],
+      "scope": "系统选择器导出，主动修改，再导入并逐字比较笔记。"
+    },
+    {
+      "id": "G21",
+      "title": "持续集成与发行",
+      "status": "PASS",
+      "evidence": [
+        "ci.json",
+        "publication.json",
+        "binding.json"
+      ],
+      "scope": "受保护主线、签名、来源绑定、原生验收、版本标签和 Beta 发布。"
+    },
+    {
+      "id": "G22",
+      "title": "公开资产回下载",
+      "status": "PASS",
+      "evidence": [
+        "anonymous.json",
+        "publication.json"
+      ],
+      "scope": "匿名取回七个文件并核对长度和摘要，复验公开 APK 的 SDK 身份。"
+    },
+    {
+      "id": "G23",
+      "title": "发布后安装",
+      "status": "PASS",
+      "evidence": [
+        "smoke.json",
+        "anonymous.json"
+      ],
+      "scope": "用匿名回下载的 APK 全新安装，拉取实际安装文件比对摘要，验证隐私、HTTP 拦截、备份、重启及笔记。"
+    }
+  ],
+  "optional": [
+    {
+      "scope": "physical ARM64",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "scope": "vivo S30 / OriginOS / vendor IME / high refresh rate",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "scope": "real platform account and live course data",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "scope": "paid AI / OCR",
+      "status": "NOT_VERIFIED"
+    },
+    {
+      "scope": "third-party calendar reimport",
+      "status": "NOT_VERIFIED"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "sha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "buildTools": "36.0.0",
+  "zipalign -c -P 16 4": true,
+  "minPTLoadAlignmentBytesPerLibrary": {
+    "arm64-v8a": {
+      "16384": 77,
+      "65536": 2
+    },
+    "x86_64": {
+      "16384": 77,
+      "65536": 2
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "measurements": {
+    "previous": {
+      "activityMs": 2437,
+      "loginVisibleMs": 5824,
+      "pssKiB": 160748,
+      "apkBytes": 117305674,
+      "installedBaseApkBytes": 117305674,
+      "installedHashMatched": true,
+      "libraryNavigationMs": 2634
+    },
+    "current": {
+      "activityMs": 1160,
+      "loginVisibleMs": 4055,
+      "pssKiB": 156043,
+      "apkBytes": 117494082,
+      "installedBaseApkBytes": 117494082,
+      "installedHashMatched": true,
+      "libraryNavigationMs": 2673
+    }
+  },
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "apkSha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "abi": "x86_64",
+  "android": "16",
+  "fixture": false,
+  "syntheticDocuments": true,
+  "passed": [
+    "install",
+    "first launch",
+    "HTTP blocked with dummy credentials",
+    "offline library",
+    "previous signed beta upgrades in place and preserves its schema-1 note",
+    "ordinary release APK imports a synthetic document through native picker",
+    "same-certificate reinstall (notes checked after restart)",
+    "note survives process termination",
+    "system back navigation",
+    "native file-picker backup export/import",
+    "background resume",
+    "force-stop restart"
+  ],
+  "historicalUpgradeIncompatible": null,
+  "previousBetaInPlaceUpgrade": true,
+  "previousBetaApk": "LGXT-Assistant-Android-v3.3.2.apk",
+  "previousBetaApkSha256": "15767eaaabe03c7efb4f9340b52fad2414ef9a72a2227ddbffd8d5a2a60bed6f",
+  "credentialFreeNetworkProbe": null,
+  "editorProtection": null,
+  "not_covered": [
+    "real platform",
+    "paid provider",
+    "physical ARM64 device",
+    "vendor-specific behaviour"
+  ]
+}

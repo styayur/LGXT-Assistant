@@ -2,18 +2,18 @@
 
 A task-focused assistant for handling assignments on 理工学堂, from submission and image-to-LaTeX to AI-assisted problem solving and export.
 
-**[Download Android 3.5.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
+**[Download Android 3.6.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
 
-**Android 3.6.0 source build · [Continuity](docs/releases/v3.6.0-android.md)**. With an unexpired encrypted session, open the last snapshot offline and refresh when connected. Cached totals cannot confirm completion. Use the calendar icons to export timed deadlines as ICS. Notes autosave locally. Back up each account and the separate unassigned library before uninstalling. Manufacturer-specific behaviour is unverified.
+**Android 3.6.0 Beta · [Continuity](docs/releases/v3.6.0-android.md)**. With an unexpired encrypted session, open the last snapshot offline and refresh when connected. Cached totals cannot confirm completion. Use the calendar icons to export timed deadlines as ICS. Notes autosave locally. Back up each account and the separate unassigned library before uninstalling. Manufacturer-specific behaviour is unverified.
 
 [中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
-<img src="docs/screenshots/android-3.5.0-focus-home-fixture.png" width="360" alt="Android 3.5.0 Focus home with synthetic assignments on the Flet renderer">
+<img src="docs/screenshots/android-3.6.0-dashboard-fixture.png" width="360" alt="Android 3.6.0 Continuity home with synthetic assignments on the Flet renderer">
 
-Android 3.5.0 · Focus home, rendered by the app's own Flet engine with synthetic assignments. Historical signed-APK emulator captures: [login screen](docs/screenshots/android-3.4.0-native-login.png) · [editor preview](docs/screenshots/android-3.4.0-question-fixture.png) · [offline library preview](docs/screenshots/android-3.4.0-library-fixture.png)
+Android 3.6.0 · Continuity home, rendered by the app's own Flet engine with synthetic assignments. Historical signed-APK emulator captures: [login screen](docs/screenshots/android-3.4.0-native-login.png) · [editor preview](docs/screenshots/android-3.4.0-question-fixture.png) · [offline library preview](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## Start with an assignment
 
@@ -21,13 +21,13 @@ Android puts unfinished assignments, platform deadlines, remaining attempts and 
 
 - Zoom the original question image, edit LaTeX/question/solution notes, and explicitly request question-bound AI or recognition.
 - Read local materials offline; export/import backups through the native picker with a previous revision retained. Android has no desktop rich editor, crop tool or Word/PDF export.
-- The 3.5 interface stays light across system themes, respects phone safe areas and keeps the save action visible while editing. Optional encrypted session restoration never saves passwords.
+- The 3.6 interface stays light across system themes, respects phone safe areas and keeps the save action visible while editing. Optional encrypted session restoration never saves passwords.
 
 For historical Windows tools, see the [user guide](docs/user-guide.md).
 
 ## Transport limitation
 
-**The official HTTP endpoint responds, but HTTPS could not be verified on 24 October 2026.** Login and authenticated requests over HTTP stay blocked until an explicit plaintext compatibility choice. That choice can be remembered; passwords are never saved. Android can optionally retain an origin-bound token/cookie session in device encrypted storage and validates it with the platform on restart. The app does not rewrite the HTTP platform address to HTTPS and does not disable certificate validation. Plaintext traffic can be intercepted or altered. The React and legacy Tk interfaces keep a persistent warning; Android 3.5.0 explains the risk once when plaintext compatibility is first enabled and the settings page always reports the actual connection state, so acknowledging the risk is never presented as an encrypted connection. Prefer a verified HTTPS API configured through LGXT_API_BASE where available. See [transport evidence and policy](SECURITY.md).
+**The official HTTP endpoint responds, but HTTPS could not be verified on 24 October 2026.** Login and authenticated requests over HTTP stay blocked until an explicit plaintext compatibility choice. That choice can be remembered; passwords are never saved. Android can optionally retain an origin-bound token/cookie session in device encrypted storage and validates it with the platform on restart. The app does not rewrite the HTTP platform address to HTTPS and does not disable certificate validation. Plaintext traffic can be intercepted or altered. The React and legacy Tk interfaces keep a persistent warning. Since 3.5.0, Android explains the risk once when plaintext compatibility is first enabled and the settings page always reports the actual connection state, so acknowledging the risk is never presented as an encrypted connection. Prefer a verified HTTPS API configured through LGXT_API_BASE where available. See [transport evidence and policy](SECURITY.md).
 
 Images are restricted to the configured platform host, public destinations and supported raster formats. External hosts, redirects, private IP addresses, invalid images, oversized responses and unsafe data URLs are rejected. Some legitimate external image hosts may therefore be unavailable until independently reviewed.
 
@@ -41,7 +41,7 @@ Verify downloads against the published `SHA256SUMS.txt`. See [release channels](
 | --- | --- | --- |
 | Windows desktop | [v4.1.0 beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.1.0) | Windows 10/11 x64, WebView2; run the EXE or fully extract the portable ZIP and keep `_internal` beside its EXE |
 | Windows web | [v4.2.0-web beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.2.0-web) | Windows 10/11 x64; launch the Web EXE, retain its console, use its private loopback link in Edge/Chrome; no WebView2 needed |
-| Android | [v3.5.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android) | Android 7.0/API 24+, ARM64, with x86_64 for emulation. Same durable certificate: emulator tests confirmed in-place upgrades from the official 3.3.2 and 3.4.1 Betas. Verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
+| Android | [v3.6.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) | Android 7.0/API 24+, ARM64, with x86_64 for emulation. Same durable certificate: emulator tests confirmed in-place upgrades from the official 3.3.2 and 3.5.0 Betas. Verify external backups before reinstalling 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
 
 New Windows asset names identify channel, version and platform; check every download against that release's `SHA256SUMS.txt`. No MSI or signing trust is claimed. Historical tags/assets remain unchanged, including an old Android asset attached to a web release; use [v3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1) only for historical Android reference.
 

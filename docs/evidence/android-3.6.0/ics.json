@@ -1,0 +1,9 @@
+{
+  "parser": "icalendar 7.3.3",
+  "events": 2,
+  "skipped": 1,
+  "duplicateRemoved": true,
+  "escapedUnicodeRoundtrip": true,
+  "utc": true,
+  "stablePerOwner": true
+}

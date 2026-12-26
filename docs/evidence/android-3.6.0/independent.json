@@ -1,0 +1,64 @@
+{
+  "measurements": {
+    "previous": {
+      "activityMs": 1589,
+      "loginVisibleMs": 4789,
+      "pssKiB": 158154,
+      "apkBytes": 117469506,
+      "installedBaseApkBytes": 117469506,
+      "installedHashMatched": true,
+      "libraryNavigationMs": 2713
+    },
+    "current": {
+      "activityMs": 1291,
+      "loginVisibleMs": 4328,
+      "pssKiB": 155784,
+      "apkBytes": 117494082,
+      "installedBaseApkBytes": 117494082,
+      "installedHashMatched": true,
+      "libraryNavigationMs": 2674
+    }
+  },
+  "package": "io.github.styayur.lgxt_assistant_mobile",
+  "apkSha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e",
+  "abi": "x86_64",
+  "android": "15",
+  "fixture": false,
+  "syntheticDocuments": true,
+  "passed": [
+    "install",
+    "first launch",
+    "HTTP blocked with dummy credentials",
+    "offline library",
+    "previous signed beta upgrades in place and preserves its schema-1 note",
+    "ordinary release APK imports a synthetic document through native picker",
+    "same-certificate reinstall (notes checked after restart)",
+    "note survives process termination",
+    "system back navigation",
+    "native file-picker backup export/import",
+    "background resume",
+    "force-stop restart"
+  ],
+  "historicalUpgradeIncompatible": true,
+  "previousBetaInPlaceUpgrade": true,
+  "previousBetaApk": "LGXT-Assistant-Android-v3.5.0.apk",
+  "previousBetaApkSha256": "88fa6dac5028ee1391a5a2154d6042f453f208afe769b874496eee72b2d6ff3c",
+  "credentialFreeNetworkProbe": null,
+  "editorProtection": {
+    "package": "io.github.styayur.lgxt_assistant_mobile",
+    "inputType": 524417,
+    "imeOptions": 50331654,
+    "verified": true,
+    "nativeInputViewReady": true,
+    "masked": true,
+    "beforeProtectedFieldInjection": true,
+    "emptyFieldsAtProbe": true,
+    "apkSha256": "475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e"
+  },
+  "not_covered": [
+    "real platform",
+    "paid provider",
+    "physical ARM64 device",
+    "vendor-specific behaviour"
+  ]
+}

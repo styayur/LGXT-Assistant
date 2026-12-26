@@ -1,6 +1,10 @@
 # Verification record
 
-## Android 3.6.0 · Continuity source
+## Android 3.6.0 Beta · Continuity
+
+[Release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) · [中文施工与发行报告](releases/v3.6.0-android-report.zh-CN.md) · [G01–G23](evidence/android-3.6.0/gates.json) · [SDK identity](evidence/android-3.6.0/sdk.json) · [Anonymous downloads](evidence/android-3.6.0/anonymous.json) · [Public install](evidence/android-3.6.0/smoke.json)
+
+The [first signed build](https://github.com/styayur/LGXT-Assistant/actions/runs/51939270069) failed to read randomized installation paths. The corrected driver pulls the installed APK and checks its digest. Two earlier browser timeouts remain in [Verify](https://github.com/styayur/LGXT-Assistant/actions/runs/51939223373). After isolating preview processes, the [release source](https://github.com/styayur/LGXT-Assistant/actions/runs/51941356684) passed on its first attempt. The precise cause of the intermittent timeout remains uncertain.
 
 The Beta runtime gates use disposable x86_64 Android Emulators. API 35 exercises the previous public 3.5.0 APK, incompatible 3.2.1 and the synthetic session fixture. API 36 exercises 3.3.2. The SDK verifies package metadata and signing, and the verifier checks every packaged ELF machine type. A separate post-publication job anonymously downloads all assets and tests the public APK. Physical ARM64 execution, vendor firmware and vendor IMEs are optional follow-up checks, recorded as NOT_VERIFIED. They do not block this Beta. No manual installation confirmation is required.
 

@@ -1,0 +1,19 @@
+{
+  "apkBytes": 117469506,
+  "lib/arm64-v8a/": 51332352,
+  "lib/x86_64/": 54247216,
+  "assets/": 8514998,
+  "1": {
+    "bytes": 12736,
+    "openMs": 0.21,
+    "listMs": 0.03,
+    "saveMs": 6.93
+  },
+  "500": {
+    "bytes": 6352922,
+    "openMs": 11.83,
+    "listMs": 6.25,
+    "saveMs": 55.92
+  },
+  "overview200Ms": 0.12
+}
