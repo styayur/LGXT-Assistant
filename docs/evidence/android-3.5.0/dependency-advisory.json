@@ -21,6 +21,15 @@
   "auditCommandAfterExemption": "python -m pip_audit -r requirements.txt -r requirements-equations.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9",
   "banditResult": "No issues identified; 0 lines skipped by #nosec; 0 issues suppressed by rule",
   "ignoredAdvisoryCount": 1,
+  "releaseGateAudits": {
+    "security": "51893326855",
+    "androidDependencyGate": "51893326837"
+  },
+  "dependabotAlerts": {
+    "open": ["#4 mobile/pyproject.toml", "#5 mobile/requirements.txt"],
+    "advisory": "GHSA-rr9w-vmjp-9cg9",
+    "note": "Both alerts are this same advisory reached through the two Android manifests. The pip-audit ignore flag does not affect GitHub's Dependabot tab, so they are left open as the re-review reminder rather than dismissed."
+  },
   "exemptionSites": [
     ".github/workflows/security.yml",
     ".github/workflows/android-security.yml",
