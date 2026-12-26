@@ -10,7 +10,7 @@
 - Ask once before plaintext HTTP and remember that choice only. Do not save passwords or session tokens, rewrite the platform URL to HTTPS, or disable certificate validation.
 - Real-device login and OCR remain unverified.
 
-## Android 3.5.0 Beta · Focus — 25 December 2026
+## Android 3.5.0 Beta · Focus — 26 December 2026
 
 - Home no longer carries a permanent plaintext-HTTP banner. Enabling plaintext compatibility explains the risk once, settings keep showing the real connection state and the risk note, and TLS validation, credential storage and network limits are unchanged. Consent state is never presented as a secure connection.
 - Course access state (`active` / `inactive` / `restricted` / `unknown`) is tracked separately from assignment load state and from the user's statistics choice. A course without a bound 图书增值码 is recognized from upstream business text as a definite state, not a load failure: it is excluded from home course counts, homework totals and the todo list by default, renders no red error card and no retry button, stays listed in the course tab with a quiet label, and returns to the counted set when a later activation check succeeds. Transport failures, permission errors, timeouts, invalid login and empty assignment lists are never mapped to "not activated".
@@ -18,6 +18,7 @@
 - The scope selection persists per account in the existing local store under a versioned key, keyed by stable course identifiers rather than display names, and survives restart, account switch, rename, reorder, added or removed courses, corrupt or unknown identifiers and an explicit reset. An intentionally empty manual selection is preserved; upgrading without a stored choice starts in automatic mode.
 - Completion claims are conservative: "all selected courses are finished" requires a non-empty scope with every selected course loaded and nothing outstanding; a partially counted scope says so; genuine load failures are aggregated into one hint with a details list and retry limited to the courses that actually failed.
 - Adding 87 Focus regressions (access-state classification, scope selection and persistence, statistics correctness, dashboard wording and rendered UI) on the existing Flet test harness, plus a staged browser renderer acceptance script and synthetic 7-course / 29-assignment fixture. No new runtime dependency, transport rewrite, backend or design-system work.
+- Published as [v3.5.0-android](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android) from `d9edec1a96aa39dbbf65d2a3489020ede89d084c`: a 117,469,506-byte pre-release APK, SHA-256 `88fa6dac5028ee1391a5a2154d6042f453f208afe769b874496eee72b2d6ff3c`, verified by emulator upgrades from the public 3.3.2 and 3.4.1 Betas. One unreachable Pillow advisory is exempted with recorded evidence. See [verification](docs/VERIFICATION.md) and [release notes](docs/releases/v3.5.0-android.md).
 
 ## Android 3.3.0 Beta — 25 October 2026
 
