@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import time
+import tempfile
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -185,12 +186,20 @@ def main():
         info = shell('dumpsys','meminfo',package)
         match = re.search(r'TOTAL PSS:\s*(\d+)', info)
         code = shell('pm','path',package).splitlines()[0].split(':',1)[1]
-        if not re.fullmatch(r'/data/app/[A-Za-z0-9_=/+.-]+/base.apk', code):
+        # Android randomizes /data/app/~~.../package-.../base.apk. Never pass
+        # that device-supplied path to a shell. Verify the installed file itself.
+        if (not re.fullmatch(r'/data/app/(?:[A-Za-z0-9_~+=.-]+/)+base\.apk',code)
+                or '..' in code.split('/') or not code.split('/')[-2].startswith(package+'-')):
             raise AssertionError('Unexpected package code path')
-        installed = shell('stat','-c','%s',code).strip()
+        with tempfile.TemporaryDirectory() as tmp:
+            installed_apk = Path(tmp)/'base.apk'
+            adb('pull',code,str(installed_apk))
+            installed = installed_apk.stat().st_size
+            if hashlib.sha256(installed_apk.read_bytes()).digest() != hashlib.sha256(Path(apk).read_bytes()).digest():
+                raise AssertionError('Installed APK differs from input')
         metrics[label] = {'activityMs': int(re.search(r'TotalTime:\s*(\d+)',am)[1]),
                           'loginVisibleMs': round(1000*(ready-start)), 'pssKiB': int(match[1]),
-                          'apkBytes': Path(apk).stat().st_size, 'installedBaseApkBytes': int(installed)}
+                          'apkBytes': Path(apk).stat().st_size, 'installedBaseApkBytes': installed, 'installedHashMatched': True}
         return root
 
     def open_library(label):

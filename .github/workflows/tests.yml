@@ -42,28 +42,39 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Render actual Flet phone layouts with synthetic data
         run: |
-          python scripts/preview_mobile.py --fixture --headless --port 8554 > mobile-render.log 2>&1 &
-          python scripts/preview_mobile.py --fixture --fixture-prefill --headless --port 8555 > mobile-prefill-render.log 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:8554/ > /dev/null; then break; fi
-            sleep 1
-          done
-          for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:8555/ > /dev/null; then break; fi
-            sleep 1
-          done
+          # Use a fresh server for every scenario and wait for its actual exit.
+          # A listening socket alone can belong to the last stage on a reused port.
+          start_preview() {
+            local port=$1 log=$2
+            shift 2
+            python -u scripts/preview_mobile.py --fixture --headless --port "$port" "$@" > "$log" 2>&1 &
+            preview_pid=$!
+            for attempt in $(seq 1 60); do
+              kill -0 "$preview_pid" || return 1
+              if curl --silent --fail "http://127.0.0.1:$port/" > /dev/null; then return 0; fi
+              sleep 1
+            done
+            echo "Preview did not start on port $port" >&2
+            return 1
+          }
+          stop_preview() {
+            local status=0
+            kill -TERM "$1"
+            wait "$1" || status=$?
+            if [[ "$status" != 0 && "$status" != 143 ]]; then return "$status"; fi
+          }
           result=0
+          start_preview 8554 mobile-render.log
+          first_pid=$preview_pid
+          start_preview 8555 mobile-prefill-render.log --fixture-prefill
           python scripts/check_browser_input_fidelity.py || result=1
-          # Isolate the layout run from the closed input-fidelity WebSocket and canvas.
-          pkill -f 'preview_mobile.py.*--port 8554' || true
-          python scripts/preview_mobile.py --fixture --headless --port 8554 > mobile-layout.log 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:8554/ > /dev/null; then break; fi
-            sleep 1
-          done
+          stop_preview "$first_pid"
+          stop_preview "$preview_pid"
+
+          start_preview 8554 mobile-layout.log
           python scripts/check_mobile_browser.py || result=1
-          # Each Focus stage gets a freshly started scenario server: a reused Flet session can
-          # leave the canvas busy and stall the next semantics read.
+          stop_preview "$preview_pid"
+
           for stage in home scope courses complete partial failure settings; do
             case "$stage" in
               home|scope|courses) port=8561; mode=pending; insecure="" ;;
@@ -71,20 +82,15 @@ jobs:
               failure) port=8563; mode=network; insecure="" ;;
               settings) port=8564; mode=pending; insecure="--focus-insecure" ;;
             esac
-            pkill -f "preview_mobile.py.*--port $port" || true
-            python scripts/preview_mobile.py --fixture --focus --focus-mode "$mode" $insecure \
-              --headless --port "$port" > "focus-$stage.log" 2>&1 &
-            for attempt in $(seq 1 60); do
-              if curl --silent --fail "http://127.0.0.1:$port/" > /dev/null; then break; fi
-              sleep 1
-            done
+            start_preview "$port" "focus-$stage.log" --focus --focus-mode "$mode" $insecure
             timeout 300 python scripts/check_mobile_focus.py "$stage" || result=1
+            stop_preview "$preview_pid"
           done
           exit "$result"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-browser-renderer-synthetic
+          name: android-browser-renderer-synthetic-${{ github.run_attempt }}
           path: |
             docs/screenshots/android-3.6.0-*.png
             mobile-layout.log
