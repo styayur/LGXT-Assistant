@@ -1,5 +1,17 @@
 # Assignment workspace guide / 作业工作区使用说明
 
+## Android 3.6.0 · Continuity
+
+1. 在登录页选择加密恢复会话。成功同步后，重启可先看带时间的历史快照。超过 24 小时的完整同步标记为过期。手动刷新不会提交成绩。只有平台确认的完整结果可用于判断完成状态。
+2. 主页漏斗选择课程。日历图标导出所选课程中已显示的待办，单行图标导出该项。无时刻的日期只供参考。时间按 UTC+8 分组，含偏移的时间会先换算。未来三个自然日为即将截止。
+3. 题面和解答停止输入约 1.2 秒后自动保存。保存失败时留在原页，检查空间及权限后手动保存。重启后在本地资料打开标有草稿的条目，核对后保存。恢复前一版会改动当前题面和解答，仍按自动保存规则写入。Markdown 文件只含题面和解答等文本。
+4. 在本地资料搜索关键词，按课程、最近学习或编辑排序，收藏或标记错题。误删可从回收站恢复。旧资料从「查看旧版及未归属资料」进入。登录页离线入口仅显示未归属资料。要把旧资料转入当前账号，先导出旧库，再返回账号资料确认导入。仅导入本人可信备份。
+5. 卸载前分别导出各资料库的 JSON 并逐份核对。先保存草稿并恢复需要保留的回收站条目。备份仅含当前有效题目文档，不含会话、历史、收藏、错题或快照。每个库最多 32 MiB。
+
+See the [Android guide](android-beta.md) and [release history](../CHANGELOG.md) for offline use, export scope and limitations.
+
+## Historical desktop workflow
+
 This guide describes the assignment upgrade candidates, not historical 4.0.1 binaries. See the release page for actual availability. / 本说明对应作业升级候选版本，历史 4.0.1 不包含这些新增功能。
 
 1. Open **我的课程**, log in and choose a course, assignment and question. The official endpoint is HTTP and HTTPS is unverified. Plaintext access is blocked unless you explicitly accept its risk for this login. Keep the persistent warning in mind; credentials are not saved in compatibility mode.
