@@ -48,6 +48,41 @@ jobs:
         run: ./packaging/build_web.ps1
       - name: Verify packaged app in Chromium
         run: python scripts/check_web.py --exe dist/LGXT-Assistant-Web.exe
+      - name: Freeze tested Windows Web executable
+        shell: pwsh
+        run: |
+          $name = 'LGXT-Assistant-Web.exe'
+          "$((Get-FileHash -LiteralPath dist/$name).Hash.ToLowerInvariant())  $name" | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: dist
+          workflow: windows-web.yml
+      - name: Record actual checkout and resolved Python build environment
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path producer-inputs -ErrorAction Stop | Out-Null
+          git rev-parse HEAD | Set-Content -Encoding ascii producer-inputs/checkout.txt
+          if ($LASTEXITCODE) { throw 'Missing checked out source identity' }
+          python -m pip list --format=json | Set-Content -Encoding utf8NoBOM producer-inputs/python.json
+          if ($LASTEXITCODE) { throw 'Python inventory unavailable' }
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: dist
+          inputs: |
+            producer-inputs/checkout.txt
+            producer-inputs/python.json
+            requirements.txt
+            requirements-dev.txt
+            frontend/package-lock.json
+            LICENSE
+            NOTICE.md
+            docs/third-party-editor-notices.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-build-inputs
+          path: producer-inputs/
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LGXT-Assistant-Windows-Web

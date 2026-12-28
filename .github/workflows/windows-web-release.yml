@@ -68,7 +68,7 @@ jobs:
         run: |
           $tag = $env:RELEASE_TAG
           $version = $tag -replace '-web$',''
-          $stage = Join-Path $env:RUNNER_TEMP ('LGXT-' + $tag)
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'release-candidate'
           New-Item -ItemType Directory -Path $stage | Out-Null
           Copy-Item dist/LGXT-Assistant-Web.exe (Join-Path $stage "LGXT-Assistant-Windows-Web-$version.exe")
           Copy-Item docs/user-guide.md (Join-Path $stage 'USER-GUIDE.md')
@@ -77,6 +77,36 @@ jobs:
             "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
           } | Set-Content -Encoding utf8NoBOM (Join-Path $stage 'SHA256SUMS.txt')
           "ASSET_DIR=$stage" >> $env:GITHUB_ENV
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: release-candidate
+          workflow: windows-web-release.yml
+      - name: Record actual checkout and resolved Python build environment
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path producer-inputs -ErrorAction Stop | Out-Null
+          git rev-parse HEAD | Set-Content -Encoding ascii producer-inputs/checkout.txt
+          if ($LASTEXITCODE) { throw 'Missing checked out source identity' }
+          python -m pip list --format=json | Set-Content -Encoding utf8NoBOM producer-inputs/python.json
+          if ($LASTEXITCODE) { throw 'Python inventory unavailable' }
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: release-candidate
+          inputs: |
+            producer-inputs/checkout.txt
+            producer-inputs/python.json
+            requirements.txt
+            requirements-dev.txt
+            frontend/package-lock.json
+            LICENSE
+            NOTICE.md
+            docs/third-party-editor-notices.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-build-inputs
+          path: producer-inputs/
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: channel-release-candidate
@@ -109,6 +139,11 @@ jobs:
         with:
           name: channel-release-candidate
           path: release-candidate
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: release-candidate
+          workflow: windows-web-release.yml
       - name: Publish verified staged bytes using the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,3 +172,10 @@ jobs:
           if ($LASTEXITCODE -or $remoteTag -ne $source) { throw 'Remote tag changed before publication' }
           gh release edit $tag --draft=false
           if ($LASTEXITCODE) { throw 'Release publication failed' }
+          python scripts/verify_release.py --tag $tag --directory release-candidate --expected-commit $source
+          if ($LASTEXITCODE) { throw 'Published Windows bytes or metadata changed' }
+      - name: Recheck anonymous public bytes
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python scripts/read_windows_release.py "$env:RELEASE_TAG" release-candidate
