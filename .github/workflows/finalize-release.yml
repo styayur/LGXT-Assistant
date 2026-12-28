@@ -65,7 +65,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Uploaded bytes or source do not match' }
           "source=$source" >> $env:GITHUB_OUTPUT
           "checksums=$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'SHA256SUMS.txt')).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: draft-candidate
