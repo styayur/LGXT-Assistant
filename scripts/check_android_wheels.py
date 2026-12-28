@@ -8,6 +8,12 @@ import zipfile
 from pathlib import Path
 
 
+if __package__:
+    from .check_android_metadata import reject_imagemath
+else:
+    from check_android_metadata import reject_imagemath
+
+
 def verify(directory):
     results=[]
     for architecture,machine in [('arm64_v8a',183),('x86_64',62)]:
@@ -17,11 +23,10 @@ def verify(directory):
         with zipfile.ZipFile(wheel) as archive:
             paths=archive.namelist()
             metadata=email.parser.Parser().parsestr(archive.read(next(n for n in paths if n.endswith('/METADATA'))).decode())
-            if metadata['Version']!='13.0.0' or metadata['License-Expression']!='MIT-CMU':raise ValueError('Unexpected Pillow source identity')
+            if metadata['Version']!='13.0.0+lgxt.1' or metadata['License-Expression']!='MIT-CMU':raise ValueError('Unexpected Pillow source identity')
             natives=[n for n in paths if n.endswith('.so')]
             if not any('_imaging.' in n for n in natives) or not any('_webp.' in n for n in natives):raise ValueError('Missing required native decoders')
-            if any('_imagingmath' in n.lower() for n in paths):
-                raise ValueError('ImageMath extension in decoder-only wheel')
+            reject_imagemath(archive)
             for name in natives:
                 with archive.open(name) as module:header=module.read(20)
                 if header[:6]!=b'\x7fELF\x02\x01' or struct.unpack('<H',header[18:20])[0]!=machine:

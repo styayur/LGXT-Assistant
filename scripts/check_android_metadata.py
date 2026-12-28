@@ -67,6 +67,16 @@ def verify_release_schemes(apksigner, apk, signature, expected, names):
     return {'signatureSchemes': ['v1', 'v2', 'v3'], 'jarCertificateEntry': 'META-INF/CERT.RSA'}
 
 
+def reject_imagemath(archive):
+    # The upstream typing stub has no implementation. Accept only its pinned bytes.
+    for entry in archive.infolist():
+        if '_imagingmath' in entry.filename.lower():
+            if (entry.filename != 'PIL/_imagingmath.pyi' or entry.file_size > 65536 or
+                    hashlib.sha256(archive.read(entry)).hexdigest() !=
+                    'ddf071712a6926be84384714a23bdf946dc47a083b96fd90a7474d41020bacfe'):
+                raise ValueError('Unexpected ImageMath module')
+
+
 def verify_decoder_scope(archive):
     names = archive.namelist()
     if any('_imagingmath' in name.lower() for name in names):
@@ -76,8 +86,7 @@ def verify_decoder_scope(archive):
             if f'lib/{abi}/libPIL-{module}.so' not in names:
                 raise ValueError('Missing Pillow decoder for ' + abi)
     with zipfile.ZipFile(io.BytesIO(archive.read('assets/sitepackages.zip'))) as packages:
-        if any('_imagingmath' in name.lower() for name in packages.namelist()):
-            raise ValueError('Unexpected ImageMath package entry')
+        reject_imagemath(packages)
 
 
 def verify_native_libraries(archive):

@@ -26,6 +26,7 @@ def test_decoder_scope():
     with apk() as archive:
         verify_decoder_scope(archive)
     for bad in (apk(extra='lib/arm64-v8a/libPIL-_imagingmath.so'),
-                apk(nested='PIL/_imagingmath.soref'), apk(missing=True)):
+                apk(nested='PIL/_imagingmath.soref'), apk(nested='PIL/_imagingmath.pyi'),
+                apk(missing=True)):
         with bad, pytest.raises(ValueError):
             verify_decoder_scope(bad)
