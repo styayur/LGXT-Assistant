@@ -32,9 +32,11 @@ def run_case(browser, name, prefill, replace, wrong, log):
               'hostClipboardUsed':False, 'expectedAccepted':not wrong and (not prefill or replace)}
     before = len(observations(log))
     page = context.new_page()
+    page.on('crash', lambda _: record.update(rendererCrashed=True))
     try:
         page.goto('http://127.0.0.1:'+('8555' if prefill else '8554'))
-        page.wait_for_load_state('networkidle', timeout=45000)
+        # Flutter exposes its own readiness signal before inserting the text editors.
+        page.wait_for_selector('flt-semantics-placeholder', state='visible', timeout=45000)
         page.locator('flt-semantics-placeholder').dispatch_event('click')
         expect(page.get_by_role('textbox')).to_have_count(2)
         expect(page.get_by_text(BANNER, exact=True)).to_be_visible()
@@ -117,7 +119,7 @@ def main():
              ('prefill-replace25', True, True, False),
              ('same-length-wrong25-rejected', False, False, True)]
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(channel='chromium', headless=True)
         try:
             results = []
             args.output.parent.mkdir(parents=True, exist_ok=True)

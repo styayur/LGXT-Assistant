@@ -227,7 +227,7 @@ def main():
         raise SystemExit(f'unknown stage {wanted!r}; choose from {", ".join(STAGES)} or all')
     stages = STAGES if wanted == 'all' else (wanted,)
     with sync_playwright() as drive:
-        browser = drive.chromium.launch(headless=True)
+        browser = drive.chromium.launch(channel='chromium', headless=True)
         try:
             for stage in stages:
                 try:

@@ -36,9 +36,10 @@ jobs:
               sys.executable, "-m", "pip", "install",
               "-r", "mobile/requirements.txt",
               f"flet-web=={version}",
-              "playwright", "pytest",
+              "playwright==1.66.1", "pytest",
           ])
           PY
+      # Exercise the full bundled Chromium in headless mode for the Flutter canvas.
       - run: python -m playwright install --with-deps chromium
       - name: Render actual Flet phone layouts with synthetic data
         run: |
