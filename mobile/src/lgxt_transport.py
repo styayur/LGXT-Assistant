@@ -92,7 +92,7 @@ def validate_image(data):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as image:
+            with Image.open(io.BytesIO(data), formats=('PNG', 'JPEG', 'WEBP')) as image:
                 if image.format not in ('PNG', 'JPEG', 'WEBP'):
                     raise ValueError('仅支持 PNG、JPEG、WebP 图片')
                 if image.width * image.height > MAX_IMAGE_PIXELS or getattr(image, 'n_frames', 1) != 1:

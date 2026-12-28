@@ -25,7 +25,14 @@ In insecure mode the React and legacy Tk interfaces display persistent warnings.
 
 `GHSA-rr9w-vmjp-9cg9` / `CVE-2026-137940` (published 2026-12-22) reports that Pillow `<=13.0.0` raises a hardware divide exception when `PIL.ImageMath` evaluates an integer division or modulo of `INT32_MIN` by `-1`, which a crafted mode-`I` TIFF can supply. CVSS 4.0 `AV:L/AC:H/AT:P/PR:N/UI:P` with availability impact only; no confidentiality or integrity impact. Upstream has the correction in python-pillow/Pillow#10641 but has not released it, and 13.0.0 remains the newest Pillow on PyPI, so no upgrade resolves the advisory.
 
-The vulnerable API is unreachable here: no module in `mobile/`, `desktop/`, `web_app.py`, `tasks.py`, `exporter.py`, `question_documents.py` or `scripts/` imports or calls `ImageMath`, no other Pillow module references it, and the image paths accept only PNG, JPEG and WebP after MIME equality checks while rejecting SVG and non-image responses. The Android wheels deliberately omit libtiff, so a TIFF cannot be decoded on that channel at all.
+For new Android builds, the Pillow source recipe removes the unused native
+`PIL._imagingmath` extension. Wheel and final APK checks reject the module
+and its Flet loader references. Both image opens restrict decoder selection.
+The 3.6.0 Beta still contains the native module in both ABIs. This change
+does not fix that download, PyPI wheels, desktop packages or the upstream
+version alert. Keep the alert open until a verified dependency update.
+
+The following is the original reachability assessment, limited to reviewed paths: no module in `mobile/`, `desktop/`, `web_app.py`, `tasks.py`, `exporter.py`, `question_documents.py` or `scripts/` imports or calls `ImageMath`, no other Pillow module references it, and the image paths accept only PNG, JPEG and WebP after MIME equality checks while rejecting SVG and non-image responses. The Android wheels deliberately omit libtiff, so a TIFF cannot be decoded on that channel at all.
 
 Exactly this one advisory ID is therefore ignored in the four CI audit invocations (`.github/workflows/security.yml`, `.github/workflows/android-security.yml`, both `android-apk.yml` audit steps) and in `scripts/build_android_wheels.sh`. No other advisory is ignored, no severity threshold, Bandit rule, npm audit or signature check is changed, and no runtime security behaviour is altered. Remove the flag once Pillow ships a release containing the fix, or immediately if any code path begins to use `ImageMath` or to decode TIFF. The ignore flag covers the CI audits only, so the two Dependabot alerts for this same advisory (`#4` on `mobile/pyproject.toml`, `#5` on `mobile/requirements.txt`) stay open on the repository as the re-review reminder; they are documented, not dismissed.
 

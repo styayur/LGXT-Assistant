@@ -67,6 +67,19 @@ def verify_release_schemes(apksigner, apk, signature, expected, names):
     return {'signatureSchemes': ['v1', 'v2', 'v3'], 'jarCertificateEntry': 'META-INF/CERT.RSA'}
 
 
+def verify_decoder_scope(archive):
+    names = archive.namelist()
+    if any('_imagingmath' in name.lower() for name in names):
+        raise ValueError('Unexpected ImageMath native module')
+    for abi in ('arm64-v8a', 'x86_64'):
+        for module in ('_imaging', '_webp'):
+            if f'lib/{abi}/libPIL-{module}.so' not in names:
+                raise ValueError('Missing Pillow decoder for ' + abi)
+    with zipfile.ZipFile(io.BytesIO(archive.read('assets/sitepackages.zip'))) as packages:
+        if any('_imagingmath' in name.lower() for name in packages.namelist()):
+            raise ValueError('Unexpected ImageMath package entry')
+
+
 def verify_native_libraries(archive):
     counts = {}
     for abi, machine in (('arm64-v8a', 183), ('x86_64', 62)):
@@ -111,6 +124,7 @@ def main():
         if abis!=['arm64-v8a','x86_64']:raise ValueError('Unexpected APK architectures: '+str(abis))
         if archive.testzip():raise ValueError('APK ZIP integrity failure')
         payload_digest=app_payload(archive)
+        verify_decoder_scope(archive)
         counts = verify_native_libraries(archive)
     with open(args.apk,'rb') as source:apk_digest=hashlib.file_digest(source,'sha256').hexdigest()
     version, code = project_identity()
