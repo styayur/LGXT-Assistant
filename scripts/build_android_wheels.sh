@@ -31,7 +31,7 @@ uv pip install pip-audit==2.10.1
 python -m pip_audit --ignore-vuln GHSA-rr9w-vmjp-9cg9
 forge android pillow:13.0.0
 mkdir -p "$repo_root/build/android/wheels" "$repo_root/build/android/wheel-evidence"
-cp dist/pillow-13.0.0-*.whl "$repo_root/build/android/wheels/"
+python "$repo_root/scripts/local_android_wheel.py" "$repo_root/build/android/wheels" dist/pillow-13.0.0-*.whl
 cp logs/*[Pp]illow* "$repo_root/build/android/wheel-evidence/"
 python -m pip freeze > "$repo_root/build/android/wheel-evidence/build-environment.txt"
 git diff > "$repo_root/build/android/wheel-evidence/forge.patch"
