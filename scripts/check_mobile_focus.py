@@ -17,6 +17,7 @@ Run: python scripts/check_mobile_focus.py all
 These are browser renderer checks, not Android APK or real-device acceptance.
 """
 import sys
+import os
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -227,7 +228,7 @@ def main():
         raise SystemExit(f'unknown stage {wanted!r}; choose from {", ".join(STAGES)} or all')
     stages = STAGES if wanted == 'all' else (wanted,)
     with sync_playwright() as drive:
-        browser = drive.chromium.launch(channel='chromium', headless=True)
+        browser = drive.chromium.launch(channel=os.getenv('FLET_TEST_BROWSER', 'chromium'), headless=True)
         try:
             for stage in stages:
                 try:

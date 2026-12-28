@@ -4,6 +4,7 @@ Start: python scripts/preview_mobile.py --fixture --port 8554
 Run: python scripts/check_mobile_browser.py
 These are browser renderer checks, not Android APK/device acceptance.
 """
+import os
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
@@ -12,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'docs/screenshots'
 OUT.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch(channel='chromium', headless=True)
+    browser=p.chromium.launch(channel=os.getenv('FLET_TEST_BROWSER', 'chromium'), headless=True)
     page=browser.new_page(viewport={'width':390,'height':844})
     errors=[];page.on('pageerror',lambda e:errors.append((str(e),e.stack)))
     page.goto('http://127.0.0.1:8554')

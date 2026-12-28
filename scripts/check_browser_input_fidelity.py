@@ -119,7 +119,7 @@ def main():
              ('prefill-replace25', True, True, False),
              ('same-length-wrong25-rejected', False, False, True)]
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel='chromium', headless=True)
+        browser = playwright.chromium.launch(channel=os.getenv('FLET_TEST_BROWSER', 'chromium'), headless=True)
         try:
             results = []
             args.output.parent.mkdir(parents=True, exist_ok=True)
