@@ -44,17 +44,27 @@ jobs:
       - name: Render actual Flet phone layouts with synthetic data
         env:
           FLET_TEST_BROWSER: chrome
+          # Flet AUTO can select a different Dart build as the hosted browser changes.
+          # Keep the synthetic layout, input and Focus checks on one Flutter renderer.
+          FLET_WEB_RENDERER: canvaskit
         run: |
           # Use a fresh server for every scenario and wait for its actual exit.
           # A listening socket alone can belong to the last stage on a reused port.
           start_preview() {
-            local port=$1 log=$2
+            local port=$1 log=$2 index
             shift 2
             python -u scripts/preview_mobile.py --fixture --headless --port "$port" "$@" > "$log" 2>&1 &
             preview_pid=$!
             for attempt in $(seq 1 60); do
               kill -0 "$preview_pid" || return 1
-              if curl --silent --fail "http://127.0.0.1:$port/" > /dev/null; then return 0; fi
+              if index=$(curl --silent --fail "http://127.0.0.1:$port/"); then
+                if ! grep -Fq 'flet.webRenderer="canvaskit";' <<< "$index"; then
+                  echo "Unexpected Flet renderer on port $port" >&2
+                  return 1
+                fi
+                echo "Confirmed Flet CanvasKit configuration on port $port"
+                return 0
+              fi
               sleep 1
             done
             echo "Preview did not start on port $port" >&2
