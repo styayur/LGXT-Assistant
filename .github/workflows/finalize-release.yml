@@ -38,8 +38,8 @@ jobs:
         run: |
           python -m pip install -r requirements.txt playwright
           python -m playwright install chromium
-      - name: Download, verify and launch exact uploaded artifacts
-        id: validate
+      - name: Download and verify exact draft bytes
+        id: download
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,13 +56,33 @@ jobs:
           if ($LASTEXITCODE) { throw 'Release tag is outside the main history' }
           $draft = gh release view $tag --json isDraft --jq .isDraft
           if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Only existing drafts can be finalized' }
-          $stage = Join-Path $env:RUNNER_TEMP ('release-' + $tag)
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'draft-candidate'
           New-Item -ItemType Directory -Path $stage | Out-Null
           New-Item -ItemType Directory -Path build -Force | Out-Null
           gh release download $tag --dir $stage
           if ($LASTEXITCODE -ne 0) { throw 'Draft asset download failed' }
           python scripts/verify_release.py --tag $tag --directory $stage --allow-draft --expected-commit $source
           if ($LASTEXITCODE -ne 0) { throw 'Uploaded bytes or source do not match' }
+          "source=$source" >> $env:GITHUB_OUTPUT
+          "checksums=$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'SHA256SUMS.txt')).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: draft-candidate
+          workflow: finalize-release.yml
+      - name: Test draft without release credentials
+        id: validate
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
+          VERIFIED_SOURCE: ${{ steps.download.outputs.source }}
+          VERIFIED_SUMS: ${{ steps.download.outputs.checksums }}
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'draft-candidate'
+          $tag = $env:RELEASE_TAG
+          $channel = $env:RELEASE_CHANNEL
+          $source = $env:VERIFIED_SOURCE
           if ($channel -eq 'desktop') {
             python scripts/check_package.py --single-file "$stage/LGXT-Assistant-Windows-Desktop-$tag.exe" --portable "$stage/LGXT-Assistant-Windows-Desktop-$tag-portable.zip"
           } else {
@@ -70,6 +90,7 @@ jobs:
             python scripts/check_web.py --exe "$stage/LGXT-Assistant-Windows-Web-$version.exe"
           }
           if ($LASTEXITCODE -ne 0) { throw 'Actual uploaded application startup failed' }
+          if ((Get-FileHash (Join-Path $stage 'SHA256SUMS.txt')).Hash -ne $env:VERIFIED_SUMS) { throw 'Manifest changed during startup' }
           "source=$source" >> $env:GITHUB_OUTPUT
           "checksums=$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'SHA256SUMS.txt')).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,7 +129,7 @@ jobs:
           if ($LASTEXITCODE -or $source -ne $env:VERIFIED_SOURCE) { throw 'Release tag changed after verification' }
           $main = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
           if ($LASTEXITCODE -or $main -ne $env:GITHUB_SHA) { throw 'Main changed before publication' }
-          $stage = Join-Path $env:RUNNER_TEMP ('verified-' + $tag)
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'verified-candidate'
           New-Item -ItemType Directory -Path $stage | Out-Null
           gh release download $tag --dir $stage
           if ($LASTEXITCODE) { throw 'Draft asset re-download failed' }
@@ -124,10 +145,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot read draft notes' }
           $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
           $notes += "`n`nUploaded assets were downloaded, compared with SHA256SUMS and GitHub digests, and launched successfully before publication. Source: $env:VERIFIED_SOURCE. Verification: $run.`n"
-          $notes += "`nAndroid remains unpublished: Flet's Android wheel index supplies Pillow 12.2/12.3 but no security-required Pillow 13 arm64 wheel. No downgrade or ignored advisory was used. Signing credentials and device acceptance are also unavailable.`n"
           $notesPath = Join-Path $env:RUNNER_TEMP ('notes-' + $tag + '.md')
           $notes | Set-Content -Encoding utf8NoBOM -LiteralPath $notesPath
           gh release edit $tag --notes-file $notesPath --draft=false
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
           python scripts/verify_release.py --tag $tag --directory $stage --expected-commit "$env:VERIFIED_SOURCE"
           if ($LASTEXITCODE -ne 0) { throw 'Published release verification failed' }
+      - name: Recheck anonymous public bytes
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python scripts/read_windows_release.py "$env:RELEASE_TAG" verified-candidate
