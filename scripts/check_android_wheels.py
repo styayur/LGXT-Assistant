@@ -20,6 +20,8 @@ def verify(directory):
             if metadata['Version']!='13.0.0' or metadata['License-Expression']!='MIT-CMU':raise ValueError('Unexpected Pillow source identity')
             natives=[n for n in paths if n.endswith('.so')]
             if not any('_imaging.' in n for n in natives) or not any('_webp.' in n for n in natives):raise ValueError('Missing required native decoders')
+            if any('_imagingmath' in n.lower() for n in paths):
+                raise ValueError('ImageMath extension in decoder-only wheel')
             for name in natives:
                 with archive.open(name) as module:header=module.read(20)
                 if header[:6]!=b'\x7fELF\x02\x01' or struct.unpack('<H',header[18:20])[0]!=machine:
