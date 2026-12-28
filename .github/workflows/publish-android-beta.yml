@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      attestations: read
       actions: read
       checks: read
       pull-requests: read
@@ -78,6 +79,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      attestations: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -104,6 +106,18 @@ jobs:
           python scripts/check_android_metadata.py --apk public/*.apk --expected-certificate "$(jq -r .certificateSha256 packaging/android/signing-identity.json)" --source-commit "$(jq -r .source evidence/PUBLICATION.json)" --output evidence/public-sdk.json
           cmp public/APK-IDENTITY.json evidence/public-sdk.json
           cp public/*.apk public-smoke.apk
+      - name: Verify provenance of anonymous downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source=$(jq -er .source evidence/PUBLICATION.json)
+          [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+          for file in public/*.apk public/SHA256SUMS.txt; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/android-apk.yml" \
+              --source-ref refs/heads/main --source-digest "$source" --deny-self-hosted-runners
+          done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

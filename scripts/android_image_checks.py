@@ -76,6 +76,7 @@ def run():
     for _ in range(30):
         for data in samples.values(): transport.validate_image(data)
     check('30 repeated decode cycles complete',True)
+    check('ImageMath absent after decoder probes', 'PIL.ImageMath' not in sys.modules)
     client=transport.APIClient()
     client.session.post=lambda *a,**k: (_ for _ in ()).throw(AssertionError('network must not run'))
     check('HTTP authentication blocked',not client.login('fixture','fixture')[0])
