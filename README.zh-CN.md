@@ -1,5 +1,7 @@
 # LGXT Assistant · 理工学堂助手
 
+> **请勿安装或继续使用 3.2.0、3.2.1 和 4.1.0-web 附带的 APK。前两件与校验清单冲突，Web 清单未列出 APK。 卸载前先[核实外部备份](docs/android-beta.md)。**
+
 以作业为中心的理工学堂助手：从提交管理、图片转 LaTeX，到 AI 辅助解题与学习资料导出。
 
 **[下载 Android 3.6.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android)** · Android 7.0+ · 升级前请备份笔记。Windows 保留历史版本。

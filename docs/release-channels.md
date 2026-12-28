@@ -1,5 +1,7 @@
 # Release channels
 
+> **Do not install or use APKs from 3.2.0, 3.2.1 or 4.1.0-web. The first two conflict with their checksums. The Web manifest omits the APK. [Verify backups before uninstalling](android-beta.md).**
+
 [Android 3.6.0 Beta · Continuity](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) remains a pre-release. The [Android guide](android-beta.md) covers backups and migration. See the [verification record](VERIFICATION.md) for signed upgrade paths.
 
 ## Signing history

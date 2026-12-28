@@ -1,5 +1,6 @@
 """Publication rejects native reports for other bytes or incomplete sessions."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +16,9 @@ def evidence(tmp_path):
     shared = ['native file-picker backup export/import', 'note survives process termination']
     ordinary = {'apkSha256': identity['sha256'], 'fixture': False,
                 'previousBetaInPlaceUpgrade': True, 'historicalUpgradeIncompatible': True,
+                'migrationProbe': {'readOnlyHistory': next(row for row in json.loads(
+                    Path('packaging/android/quarantine.json').read_text()) if row['tag'] == 'v3.2.1'),
+                    'ephemeralApkSha256': '9'*64},
                 'passed': shared}
     fixture = {'apkSha256': record['fixtureApkSha256'], 'fixture': True,
                'passed': shared + ['device encrypted synthetic token session restores after process termination and validates',
@@ -42,6 +46,7 @@ def test_same_byte_native_evidence(evidence):
     ('NATIVE-ACCEPTANCE.json', 'validatedHead', 'e'*40),
     ('device/acceptance.json', 'apkSha256', 'e'*64),
     ('device/acceptance.json', 'previousBetaInPlaceUpgrade', False),
+    ('device/acceptance.json', 'migrationProbe', {}),
     ('device-fixture/acceptance.json', 'apkSha256', 'e'*64),
     ('device-fixture/acceptance.json', 'passed', []),
 ])
@@ -78,11 +83,11 @@ def test_verify_apk_and_manifest_provenance(monkeypatch, tmp_path):
         ('gh', 'attestation', 'verify', str(tmp_path/name), '--repo', 'owner/repo',
          '--signer-workflow', 'owner/repo/.github/workflows/android-apk.yml',
          '--source-ref', 'refs/heads/main', '--source-digest', 'a'*40,
-         '--deny-self-hosted-runners') for name in ('app.apk', 'SHA256SUMS.txt')
+         '--deny-self-hosted-runners') for name in ('app.apk', 'SHA256SUMS.txt', 'APK-IDENTITY.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY.txt', 'ANDROID-GUIDE.md')
     ]
 
 
-@pytest.mark.parametrize('bad_subject', ['app.apk', 'SHA256SUMS.txt'])
+@pytest.mark.parametrize('bad_subject', ['app.apk', 'SHA256SUMS.txt', 'APK-IDENTITY.json', 'THIRD-PARTY.txt'])
 def test_provenance_rejection_blocks_publication(monkeypatch, tmp_path, bad_subject):
     import subprocess
     from scripts import publish_android_beta as publisher
