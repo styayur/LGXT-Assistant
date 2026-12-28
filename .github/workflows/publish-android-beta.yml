@@ -113,7 +113,7 @@ jobs:
           set -euo pipefail
           source=$(jq -er .source evidence/PUBLICATION.json)
           [[ "$source" =~ ^[0-9a-f]{40}$ ]]
-          for file in public/*.apk public/SHA256SUMS.txt; do
+          for file in public/*; do
             gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/android-apk.yml" \
               --source-ref refs/heads/main --source-digest "$source" --deny-self-hosted-runners

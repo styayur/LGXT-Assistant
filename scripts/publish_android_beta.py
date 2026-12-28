@@ -40,6 +40,13 @@ def verify_native_reports(directory, identity, build_run, validated_head):
     require(ordinary['apkSha256'] == identity['sha256'] and ordinary['fixture'] is False
             and ordinary['previousBetaInPlaceUpgrade'] is True and ordinary['historicalUpgradeIncompatible'] is True,
             'Signed native migration evidence is incomplete')
+    migration = ordinary.get('migrationProbe') or {}
+    expected = next(row for row in json.loads((Path(__file__).resolve().parents[1] /
+                    'packaging/android/quarantine.json').read_text()) if row['tag'] == 'v3.2.1')
+    require(migration.get('readOnlyHistory') == expected
+            and re.fullmatch('[0-9a-f]{64}', migration.get('ephemeralApkSha256', ''))
+            and migration['ephemeralApkSha256'] not in {identity['sha256'], expected['apkDigest']},
+            'Read-only history and synthetic signer rejection evidence required')
     require(fixture['fixture'] is True and fixture['apkSha256'] == record['fixtureApkSha256'],
             'Synthetic native session evidence is for different bytes')
     for report in (ordinary, fixture):
@@ -61,7 +68,7 @@ def verify_native_reports(directory, identity, build_run, validated_head):
 
 
 def verify_build_provenance(directory, apk, repo, source):
-    for name in (apk, 'SHA256SUMS.txt'):
+    for name in (apk, 'SHA256SUMS.txt', 'APK-IDENTITY.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY.txt', 'ANDROID-GUIDE.md'):
         command('gh', 'attestation', 'verify', str(directory/name), '--repo', repo,
                 '--signer-workflow', f'{repo}/.github/workflows/android-apk.yml',
                 '--source-ref', 'refs/heads/main', '--source-digest', source,
@@ -109,7 +116,8 @@ def main():
     checks = gh_json('api', f'repos/{repo}/commits/{validated_head}/check-runs?per_page=100')['check_runs']
     for name in ('python', 'frontend', 'dependencies', 'android-dependencies',
                  'Offline equation export roundtrip', 'Android Flet renderer (synthetic browser)'):
-        matching = [c for c in checks if c['name'] == name]
+        matching = [c for c in checks if c['name'] == name and c['head_sha'] == validated_head
+                    and c['app']['id'] == 15368]
         require(matching and max(matching, key=lambda c: c['id'])['conclusion'] == 'success',
                 'Latest source check must pass: ' + name)
     prs = gh_json('api', f'repos/{repo}/commits/{source}/pulls')
@@ -139,10 +147,10 @@ def main():
     work.mkdir(exist_ok=True)
     verify_identity(assets, work/'artifact-identity.json')
     verify_build_provenance(assets, apk, repo, source)
-    if args.acceptance_run:
-        native_directory = work/'native-acceptance'
-        command('gh', 'run', 'download', args.acceptance_run, '-n', 'android-native-acceptance', '-D', str(native_directory))
-        verify_native_reports(native_directory, identity, args.build_run, validated_head)
+    native_directory = work/'native-acceptance'
+    command('gh', 'run', 'download', args.acceptance_run or args.build_run,
+            '-n', 'android-native-acceptance', '-D', str(native_directory))
+    verify_native_reports(native_directory, identity, args.build_run, validated_head)
     def verify_tag():
         remote_tag = gh_json('api', f'repos/{repo}/git/ref/tags/{tag}')['object']
         if remote_tag['type'] == 'tag':

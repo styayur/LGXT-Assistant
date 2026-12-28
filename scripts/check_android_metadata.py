@@ -12,6 +12,12 @@ import tomllib
 from pathlib import Path
 
 
+if __package__:
+    from .android_inventory import inventory
+else:
+    from android_inventory import inventory
+
+
 def project_identity():
     project = tomllib.loads((Path(__file__).resolve().parents[1] / 'mobile/pyproject.toml').read_text(encoding='utf-8'))
     return project['project']['version'], project['tool']['flet']['build_number']
@@ -132,6 +138,7 @@ def main():
         abis=sorted({name.split('/')[1] for name in names if name.startswith('lib/')})
         if abis!=['arm64-v8a','x86_64']:raise ValueError('Unexpected APK architectures: '+str(abis))
         if archive.testzip():raise ValueError('APK ZIP integrity failure')
+        manifest=inventory(archive)
         payload_digest=app_payload(archive)
         verify_decoder_scope(archive)
         counts = verify_native_libraries(archive)
@@ -147,8 +154,9 @@ def main():
     if args.source_commit:
         if not re.fullmatch('[a-fA-F0-9]{40}',args.source_commit):raise ValueError('Invalid source commit')
         result['sourceCommit']=args.source_commit.lower()
-    Path(args.output).write_text(json.dumps(result,indent=2),encoding='utf-8')
     sys.stdout.write(json.dumps(result)+'\n')
+    result['inventory'] = manifest
+    Path(args.output).write_text(json.dumps(result,indent=2),encoding='utf-8')
 
 
 if __name__=='__main__':main()

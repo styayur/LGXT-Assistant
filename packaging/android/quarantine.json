@@ -1,0 +1,23 @@
+[
+  {
+    "id": 576175746,
+    "tag": "v3.2.0",
+    "apkDigest": "20d6d66416386be5e062c38d4d8725d802e3967b274e9b15af31a79425c8757d",
+    "certificateSHA256": "5292c0f518b1509952455aae35a3c4fd4db8356cc1d7f920d5fae39a61bfee25",
+    "disposition": "DO_NOT_INSTALL"
+  },
+  {
+    "id": 576964320,
+    "tag": "v3.2.1",
+    "apkDigest": "6a9ec5a4113a1a24a4bfad29068158544aa526f892ffa972b590d53a7e29487d",
+    "certificateSHA256": "26c318acad5518ef0344e68e54bfb976a9ea23ab1d26a324f1c88c024ee86f49",
+    "disposition": "DO_NOT_INSTALL"
+  },
+  {
+    "id": 587908678,
+    "tag": "v4.1.0-web",
+    "apkDigest": "dce7ece077f5a369642ee516f4503cbac47d99df6edc29041d5b77b6af31ce5c",
+    "certificateSHA256": "7e9101b95911c13d510d572a6706a4e195793248b95dd884b1a461ca43f46957",
+    "disposition": "DO_NOT_INSTALL"
+  }
+]

@@ -3,6 +3,12 @@
 No real credentials, grades or model requests. Screenshots contain dummy inputs.
 """
 import argparse
+import secrets
+
+if __package__:
+    from .check_android_metadata import certificate_fingerprint
+else:
+    from check_android_metadata import certificate_fingerprint
 import hashlib
 import json
 import os
@@ -55,16 +61,63 @@ def editor_protection_attestation(snapshot, apk_sha256, masked, empty_fields):
             'beforeProtectedFieldInjection':True, 'emptyFieldsAtProbe':True, 'apkSha256':apk_sha256}
 
 
+def inspect_input(path, historical=False):
+    with Path(path).open('rb') as f:
+        digest = hashlib.file_digest(f, 'sha256').hexdigest()
+    records = json.loads((Path(__file__).resolve().parents[1] /
+                          'packaging/android/quarantine.json').read_text())
+    if historical:
+        record = next(item for item in records if item['tag'] == 'v3.2.1')
+        if digest != record['apkDigest']:
+            raise ValueError('Historical APK differs from the frozen asset')
+        return record
+    if any(item['apkDigest'] == digest for item in records):
+        raise ValueError('Quarantined APK must never be installed')
+    return digest
+
+
+def rejection_fixture(candidate, history, work):
+    # A different, disposable key exercises Android's rejection without
+    # installing historical bytes. No access to the durable signing identity.
+    record = inspect_input(history, historical=True)
+    tools = Path(os.environ['ANDROID_HOME'])/'build-tools'/'36.0.0'
+    signer = str(tools/'apksigner')
+
+    def cert(apk):
+        return certificate_fingerprint(subprocess.check_output(
+            [signer, 'verify', '--print-certs', apk], text=True, timeout=60))
+
+    if cert(history) != record['certificateSHA256'] or cert(candidate) == record['certificateSHA256']:
+        raise ValueError('Unexpected historical or candidate certificate')
+    key = work/'test-only.p12'
+    apk = work/'rejection-only.apk'
+    env = dict(os.environ, LGXT_TEST_KEY=secrets.token_hex(24))
+    subprocess.run(['keytool', '-genkeypair', '-alias', 'test-only', '-keystore', str(key),
+                    '-keyalg', 'RSA', '-keysize', '2048', '-storetype', 'PKCS12',
+                    '-validity', '2', '-dname', 'CN=Ephemeral CI',
+                    '-storepass:env', 'LGXT_TEST_KEY'], env=env, timeout=60, check=True)
+    subprocess.run([signer, 'sign', '--ks', str(key), '--ks-pass', 'env:LGXT_TEST_KEY',
+                    '--out', str(apk), candidate], env=env, timeout=60, check=True)
+    if cert(apk) in {record['certificateSHA256'], cert(candidate)}:
+        raise ValueError('Expected a distinct test signer')
+    return apk, record
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--apk',required=True)
     parser.add_argument('--output',default='build/android/device')
     parser.add_argument('--fixture',action='store_true')
-    parser.add_argument('--historical-apk')
+    parser.add_argument('--historical-read-only')
     parser.add_argument('--previous-beta-apk')
     parser.add_argument('--backup-roundtrip',action='store_true',help='Import synthetic notes through the ordinary release APK picker')
     parser.add_argument('--password-privacy',action='store_true')
     args=parser.parse_args()
+    inspect_input(args.apk)
+    if args.previous_beta_apk:
+        inspect_input(args.previous_beta_apk)
+    if args.historical_read_only and not args.password_privacy:
+        raise ValueError('Signer rejection requires the disposable CI emulator')
     selector=[]
     if args.password_privacy:
         if os.environ.get('GITHUB_ACTIONS')!='true':
@@ -167,11 +220,16 @@ def main():
     if (args.backup_roundtrip or args.previous_beta_apk) and shell('getprop','ro.kernel.qemu').strip()!='1':
         raise ValueError('Synthetic backup injection requires a disposable Android emulator')
     upgrade_incompatible=None
-    if args.historical_apk:
-        if 'Success' not in adb('install',args.historical_apk).decode():raise ValueError('Historical install failed')
+    migration_probe = None
+    if args.historical_read_only:
+        with tempfile.TemporaryDirectory() as temp:
+            fixture, record = rejection_fixture(args.apk, args.historical_read_only, Path(temp))
+            migration_probe = {'readOnlyHistory': record, 'ephemeralApkSha256': inspect_input(fixture)}
+            if 'Success' not in adb('install',str(fixture)).decode():
+                raise ValueError('Test-only rejection fixture install failed')
         upgrade=subprocess.run(['adb',*selector,'install','-r',args.apk],capture_output=True,timeout=90)
         if upgrade.returncode==0 or b'INSTALL_FAILED_UPDATE_INCOMPATIBLE' not in upgrade.stdout+upgrade.stderr:
-            raise AssertionError('Historical signing incompatibility not established')
+            raise AssertionError('Android did not reject a foreign signing key')
         upgrade_incompatible=True
         adb('uninstall',package)
     metrics = {}
@@ -395,6 +453,7 @@ def main():
             'android':shell('getprop','ro.build.version.release').strip(),
             'fixture':args.fixture,'syntheticDocuments':args.fixture or args.backup_roundtrip,'passed':passed+['background resume','force-stop restart'],
             'historicalUpgradeIncompatible':upgrade_incompatible,
+            'migrationProbe':migration_probe,
             'previousBetaInPlaceUpgrade':bool(args.previous_beta_apk),
             'previousBetaApk':Path(args.previous_beta_apk).name if args.previous_beta_apk else None,
             'previousBetaApkSha256':hashlib.sha256(Path(args.previous_beta_apk).read_bytes()).hexdigest() if args.previous_beta_apk else None,

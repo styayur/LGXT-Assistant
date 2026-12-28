@@ -1,5 +1,7 @@
 # Android 3.6.0 Beta · Continuity
 
+> **Do not install or use APKs from 3.2.0, 3.2.1 or 4.1.0-web. The first two conflict with their checksums. The Web manifest omits the APK. Verify backups outside the app before uninstalling.**
+
 Use the [official Android release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android). Only the signed release APK is for installation. Check SHA-256 before opening the file. Preserve an independent copy of every library before upgrading.
 
 Enable encrypted session restoration to view a saved dashboard while the server is being contacted. A snapshot older than 24 hours is stale. It cannot certify that homework is complete. Refresh after reconnecting. Unknown or missing times are excluded from ICS export. Times without offsets use UTC+8, and the next three calendar days count as upcoming. The calendar icons export a single assignment or visible pending assignments in scope. Reimport behaviour depends on the receiving calendar.

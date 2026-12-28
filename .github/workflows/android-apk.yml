@@ -243,20 +243,19 @@ jobs:
             .sourceCommit == $sha and .apk == $apk and .sha256 == $hash and
             .signatureVerified == true and .debugTestOnly == false and .fixture == false
           ' APK-IDENTITY.json
-      - name: Attest the signed APK and its release manifest
+      - name: Attest all seven release assets
         id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
-            signed/LGXT-Assistant-Android-v*.apk
-            signed/SHA256SUMS.txt
+            signed/*
       - name: Verify the signed provenance bundle
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
           set -euo pipefail
-          for file in signed/*.apk signed/SHA256SUMS.txt; do
+          for file in signed/*; do
             gh attestation verify "$file" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/android-apk.yml" \
               --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
@@ -314,7 +313,7 @@ jobs:
       - name: Independently verify test-only candidate metadata
         if: ${{ !inputs.release_signing }}
         run: python scripts/check_android_metadata.py --apk build/android/apk/LGXT-Assistant-Android-v3.6.0.apk --allow-debug-for-testing --source-commit "$GITHUB_SHA" --output build/android/ACCEPTANCE-IDENTITY-TEST-ONLY.json
-      - name: Obtain immutable historical APK for upgrade rejection test
+      - name: Read quarantined signer and obtain supported Beta for upgrade checks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -334,11 +333,33 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            python scripts/check_android_device.py --apk build/android/apk/LGXT-Assistant-Android-v3.6.0.apk --historical-apk build/android/history/LGXT-Assistant-3.2.1-android.apk ${{ inputs.release_signing && '--previous-beta-apk build/android/history/LGXT-Assistant-Android-v3.5.0.apk' || '' }} --backup-roundtrip --password-privacy
+            python scripts/check_android_device.py --apk build/android/apk/LGXT-Assistant-Android-v3.6.0.apk --historical-read-only build/android/history/LGXT-Assistant-3.2.1-android.apk ${{ inputs.release_signing && '--previous-beta-apk build/android/history/LGXT-Assistant-Android-v3.5.0.apk' || '' }} --backup-roundtrip --password-privacy
             # Remove only the synthetic shared backup before the separate fixture.
             adb shell rm -f /sdcard/Download/LGXT-study-notes.json
             adb uninstall io.github.styayur.lgxt_assistant_mobile
             python scripts/check_android_device.py --apk build/android/fixture/LGXT-fixture-only.apk --fixture --output build/android/device-fixture --password-privacy
+      - name: Bind successful native reports to exact signed and fixture bytes
+        if: inputs.release_signing
+        env:
+          BUILD_RUN: ${{ github.run_id }}
+          BUILD_SOURCE: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path('build/android')
+          identity=json.loads((root/'ACCEPTANCE-IDENTITY.json').read_text())
+          ordinary=json.loads((root/'device/acceptance.json').read_text())
+          fixture=json.loads((root/'device-fixture/acceptance.json').read_text())
+          fixture_hash=hashlib.sha256((root/'fixture/LGXT-fixture-only.apk').read_bytes()).hexdigest()
+          assert ordinary['apkSha256']==identity['sha256'] and ordinary['fixture'] is False
+          assert fixture['apkSha256']==fixture_hash and fixture['fixture'] is True
+          assert identity['sourceCommit']==os.environ['BUILD_SOURCE']
+          record={'buildRun':os.environ['BUILD_RUN'],'sourceCommit':os.environ['BUILD_SOURCE'],
+                  'validatedHead':os.environ['GITHUB_SHA'],'signedApkSha256':identity['sha256'],
+                  'fixtureApkSha256':fixture_hash}
+          (root/'NATIVE-ACCEPTANCE.json').write_text(json.dumps(record,indent=2))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -347,10 +368,11 @@ jobs:
             build/android/device
             build/android/device-fixture
             build/android/ACCEPTANCE-IDENTITY*.json
+            build/android/NATIVE-ACCEPTANCE.json
 
   upgrade-3-3-2:
     # Exercise direct upgrades from the older public Beta in addition to the
-    # API 35 suite against the immediate predecessor and historical debug APK.
+    # API 35 suite against the previous Beta and a disposable different-key fixture.
     needs: sign-apk
     if: inputs.release_signing && !inputs.input_fidelity
     runs-on: ubuntu-latest

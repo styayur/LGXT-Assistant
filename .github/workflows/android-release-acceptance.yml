@@ -72,7 +72,7 @@ jobs:
           import json
           assert json.load(open('build/android/apk/APK-IDENTITY.json'))==json.load(open('build/android/ACCEPTANCE-IDENTITY.json'))
           PY
-      - name: Obtain immutable historical APK
+      - name: Read quarantined signer and obtain supported Beta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -93,7 +93,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            python scripts/check_android_device.py --apk build/android/apk/LGXT-Assistant-Android-v3.6.0.apk --historical-apk build/android/history/LGXT-Assistant-3.2.1-android.apk --previous-beta-apk build/android/history/LGXT-Assistant-Android-v3.5.0.apk --backup-roundtrip --password-privacy
+            python scripts/check_android_device.py --apk build/android/apk/LGXT-Assistant-Android-v3.6.0.apk --historical-read-only build/android/history/LGXT-Assistant-3.2.1-android.apk --previous-beta-apk build/android/history/LGXT-Assistant-Android-v3.5.0.apk --backup-roundtrip --password-privacy
             # Remove only the synthetic shared backup before the separate fixture.
             adb shell rm -f /sdcard/Download/LGXT-study-notes.json
             adb uninstall io.github.styayur.lgxt_assistant_mobile

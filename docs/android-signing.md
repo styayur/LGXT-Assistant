@@ -33,14 +33,16 @@ No historical release, tag or asset may be replaced. Installation/data migration
 
 ## Signed build provenance
 
-For new signed builds, the isolated `attest-apk` job runs after signing on main. It has no keystore or checkout. It creates GitHub artifact attestations for the accepted signing output and its checksum file. The publisher verifies both subjects before creating a tag, even when using a companion acceptance run. A separate job repeats the checks on anonymous downloads. Keep the existing Android signature, checksum and native tests.
+For new signed builds, the isolated `attest-apk` job runs after signing on main. It has no keystore or checkout. It attests all seven assets. Before creating a tag the publisher verifies each subject and checks the signed and fixture acceptance receipts against the source, build and APK digests. APK-IDENTITY.json carries an exact-path member inventory and a partial CycloneDX document for installed Python packages. Resource names differing only by case retain separate hashes. Dart and native component ownership remain incomplete.
+
+The API 35 job reads the frozen 3.2.1 certificate without installing that APK. It checks Android rejection with a temporary, differently signed copy of the current candidate. Only the published supported Beta is used to exercise successful upgrade and note migration. Keep all three APKs in packaging/android/quarantine.json out of every device. A separate job repeats the checks on anonymous downloads. Keep the existing Android signature, checksum and native tests.
 
 For a new Android release, resolve its tag to the reviewed source commit. In the directory containing only that release's assets, set `SOURCE` to that commit and run the following with an authenticated GitHub CLI.
 
 ```sh
 set -eu
 sha256sum --strict --check SHA256SUMS.txt
-for file in ./*.apk SHA256SUMS.txt; do
+for file in ./*; do
   gh attestation verify "$file" --repo styayur/LGXT-Assistant \
     --signer-workflow styayur/LGXT-Assistant/.github/workflows/android-apk.yml \
     --source-ref refs/heads/main --source-digest "$SOURCE" --deny-self-hosted-runners
