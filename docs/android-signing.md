@@ -31,6 +31,24 @@ GitHub Environment `android-beta-signing` has a custom deployment-branch policy 
 
 No historical release, tag or asset may be replaced. Installation/data migration is documented in [the Android guide](android-beta.md). Actual release outcomes belong in [VERIFICATION](VERIFICATION.md).
 
+## Signed build provenance
+
+For new signed builds, the isolated `attest-apk` job runs after signing on main. It has no keystore or checkout. It creates GitHub artifact attestations for the accepted signing output and its checksum file. The publisher verifies both subjects before creating a tag, even when using a companion acceptance run. A separate job repeats the checks on anonymous downloads. Keep the existing Android signature, checksum and native tests.
+
+For a new Android release, resolve its tag to the reviewed source commit. In the directory containing only that release's assets, set `SOURCE` to that commit and run the following with an authenticated GitHub CLI.
+
+```sh
+set -eu
+sha256sum --strict --check SHA256SUMS.txt
+for file in ./*.apk SHA256SUMS.txt; do
+  gh attestation verify "$file" --repo styayur/LGXT-Assistant \
+    --signer-workflow styayur/LGXT-Assistant/.github/workflows/android-apk.yml \
+    --source-ref refs/heads/main --source-digest "$SOURCE" --deny-self-hosted-runners
+done
+```
+
+Historical builds through 3.6.0 predate this gate. Do not install the [3.2.0](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.0) or [3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1) APKs. Their original checksum files disagree with the attached bytes. The [4.1.0 Web](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.1.0-web) release also contains an unrelated debug-signed APK omitted from the Windows manifest. See the [migration guide](android-beta.md) before uninstalling.
+
 ## 3.3 publication outcome
 
 [v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) was published from `e402b78e558cc763b0e1fad87991674bb8bc831f` after [full signed build/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538). Draft and published bytes were independently downloaded and verified. The import dialog/view race discovered in withheld candidates was fixed and retested in a fresh build. The certificate and verified backup remained unchanged. Exact tag rule 25790565 prohibits update/deletion. A read-only companion workflow can reverify existing signed artifacts only after proving successful main build/sign provenance, unchanged app/build inputs and matching SDK source/certificate/checksums; it cannot sign or publish. Always tag the APK identity source, not a later test-driver commit.

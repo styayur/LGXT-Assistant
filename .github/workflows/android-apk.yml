@@ -216,6 +216,50 @@ jobs:
           name: lgxt-android-release-signed
           path: release-out/*
 
+  attest-apk:
+    needs: sign-apk
+    if: github.ref == 'refs/heads/main' && inputs.release_signing && !inputs.input_fidelity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lgxt-android-release-signed
+          path: signed
+      - name: Check same-run signed subject and source
+        working-directory: signed
+        run: |
+          set -euo pipefail
+          sha256sum --strict --check SHA256SUMS.txt
+          set -- LGXT-Assistant-Android-v*.apk
+          test "$#" = 1 && test -f "$1" || exit 1
+          jq -e --arg sha "$GITHUB_SHA" --arg apk "$1" --arg hash "$(sha256sum "$1" | cut -d' ' -f1)" '
+            .sourceCommit == $sha and .apk == $apk and .sha256 == $hash and
+            .signatureVerified == true and .debugTestOnly == false and .fixture == false
+          ' APK-IDENTITY.json
+      - name: Attest the signed APK and its release manifest
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            signed/LGXT-Assistant-Android-v*.apk
+            signed/SHA256SUMS.txt
+      - name: Verify the signed provenance bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          for file in signed/*.apk signed/SHA256SUMS.txt; do
+            gh attestation verify "$file" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/android-apk.yml" \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+
   emulator:
     needs: [validate-request, build-apk, sign-apk]
     if: >-

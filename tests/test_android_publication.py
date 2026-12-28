@@ -67,3 +67,30 @@ def test_new_beta_requires_exact_byte_native_privacy(evidence, change):
     path.write_text(json.dumps(report))
     with pytest.raises(ValueError, match='native password privacy'):
         verify_native_reports(directory, identity, '123', 'c'*40)
+
+
+def test_verify_apk_and_manifest_provenance(monkeypatch, tmp_path):
+    from scripts import publish_android_beta as publisher
+    calls = []
+    monkeypatch.setattr(publisher, 'command', lambda *args: calls.append(args))
+    publisher.verify_build_provenance(tmp_path, 'app.apk', 'owner/repo', 'a'*40)
+    assert calls == [
+        ('gh', 'attestation', 'verify', str(tmp_path/name), '--repo', 'owner/repo',
+         '--signer-workflow', 'owner/repo/.github/workflows/android-apk.yml',
+         '--source-ref', 'refs/heads/main', '--source-digest', 'a'*40,
+         '--deny-self-hosted-runners') for name in ('app.apk', 'SHA256SUMS.txt')
+    ]
+
+
+@pytest.mark.parametrize('bad_subject', ['app.apk', 'SHA256SUMS.txt'])
+def test_provenance_rejection_blocks_publication(monkeypatch, tmp_path, bad_subject):
+    import subprocess
+    from scripts import publish_android_beta as publisher
+
+    def reject(*args):
+        if args[3] == str(tmp_path/bad_subject):
+            raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(publisher, 'command', reject)
+    with pytest.raises(subprocess.CalledProcessError):
+        publisher.verify_build_provenance(tmp_path, 'app.apk', 'owner/repo', 'a'*40)

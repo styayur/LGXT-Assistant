@@ -60,6 +60,14 @@ def verify_native_reports(directory, identity, build_run, validated_head):
             'Native encrypted session evidence is incomplete')
 
 
+def verify_build_provenance(directory, apk, repo, source):
+    for name in (apk, 'SHA256SUMS.txt'):
+        command('gh', 'attestation', 'verify', str(directory/name), '--repo', repo,
+                '--signer-workflow', f'{repo}/.github/workflows/android-apk.yml',
+                '--source-ref', 'refs/heads/main', '--source-digest', source,
+                '--deny-self-hosted-runners')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--build-run', required=True)
@@ -78,8 +86,8 @@ def main():
             and run['status'] == 'completed', 'A completed signed main build is required')
     jobs = gh_json('api', f'repos/{repo}/actions/runs/{args.build_run}/jobs?per_page=100')['jobs']
     require(all(any(j['name'] == name and j['conclusion'] == 'success' for j in jobs)
-                for name in ('validate-request', 'build-apk', 'sign-apk', 'upgrade-3-3-2')),
-            'Build, signing or Android 16 upgrade check failed')
+                for name in ('validate-request', 'build-apk', 'sign-apk', 'attest-apk', 'upgrade-3-3-2')),
+            'Build, signing, provenance or Android 16 upgrade check failed')
     if args.acceptance_run:
         require(re.fullmatch(r'[0-9]+', args.acceptance_run), 'Invalid acceptance run')
         native = gh_json('api', f'repos/{repo}/actions/runs/{args.acceptance_run}')
@@ -130,6 +138,7 @@ def main():
     work = Path('publication-evidence')
     work.mkdir(exist_ok=True)
     verify_identity(assets, work/'artifact-identity.json')
+    verify_build_provenance(assets, apk, repo, source)
     if args.acceptance_run:
         native_directory = work/'native-acceptance'
         command('gh', 'run', 'download', args.acceptance_run, '-n', 'android-native-acceptance', '-D', str(native_directory))
