@@ -67,9 +67,9 @@ footer{padding:36px 0 0;color:var(--dim);font-size:13px}
 <header class="hero">
   <div class="brand">LGXT::ASSISTANT</div>
   <h1>理工学堂助手 · 旧版教程</h1>
-  <p class="sub"><strong>当前 Android 版</strong> · <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android">下载 3.6.0 Beta</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/user-guide.md">使用指南</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">升级与备份</a>。下方为 3.2.1 历史资料。该版证书与当前 Beta 不同，升级前请核对独立备份。</p>
+  <p class="sub"><strong>当前 Android 版</strong> · <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android">下载 3.6.0 Beta</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/user-guide.md">使用指南</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">升级与备份</a>。下方为 3.2.1 历史资料。<strong class="warn">请勿安装或继续使用 3.2.0、3.2.1 APK。它们与各自的历史校验清单不符。</strong></p>
   <p class="sub">查看课程与作业、浏览题目、提交成绩；<strong>Android 历史版</strong>与 Windows 桌面版（宇宙星链工作台）。
-     本页提供从下载安装到日常使用的完整步骤。</p>
+     旧版界面说明仅供查阅。</p>
   <div class="badges">
     <span class="badge">v3.2.1</span>
     <span class="badge">Android 7.0+</span>
@@ -77,9 +77,9 @@ footer{padding:36px 0 0;color:var(--dim);font-size:13px}
     <span class="badge">GPL-3.0-or-later</span>
   </div>
   <div class="dl">
-    <a class="card" href="https://github.com/styayur/LGXT-Assistant/releases/download/v3.2.1/LGXT-Assistant-3.2.1-android.apk">
-      <div class="t">ANDROID · 历史版</div><div class="n">下载 APK</div>
-      <div class="d">手机直接安装，无需 Python</div></a>
+    <a class="card" href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1">
+      <div class="t">ANDROID · 历史警示</div><div class="n">查看校验冲突</div>
+      <div class="d">不要安装旧 APK</div></a>
     <a class="card" href="https://github.com/styayur/LGXT-Assistant/releases/download/v3.2.1/LGXT-Assistant-3.2.1-setup.msi">
       <div class="t">WINDOWS · 安装版</div><div class="n">下载 MSI</div>
       <div class="d">用户级安装，无需管理员</div></a>
@@ -101,26 +101,21 @@ footer{padding:36px 0 0;color:var(--dim);font-size:13px}
 <section id="install">
   <h2><span class="m">01 · GET STARTED</span>下载与校验</h2>
   <p>所有文件均在 <a href="https://github.com/styayur/LGXT-Assistant/releases">GitHub Releases</a> 发布；
-     下载后建议用 <a href="https://github.com/styayur/LGXT-Assistant/releases/download/v3.2.1/SHA256SUMS.txt">SHA256SUMS.txt</a> 校验完整性。</p>
+     下方旧版清单仅供核对 Windows 附件。请用 <a href="https://github.com/styayur/LGXT-Assistant/releases/download/v3.2.1/SHA256SUMS.txt">SHA256SUMS.txt</a> 校验完整性。</p>
   <pre><code># Windows PowerShell
-Get-FileHash .\LGXT-Assistant-3.2.1-android.apk -Algorithm SHA256
 certutil -hashfile LGXT-Assistant-3.2.1-setup.msi SHA256
 
-# 查看签名（当前为自签名证书，UnknownError 属预期）
+# 查看签名（自签名不能独立确认发布者身份）
 Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertificate</code></pre>
 </section>
 
 <section id="android">
-  <h2><span class="m">02 · ANDROID（主推）</span>手机版安装与使用</h2>
+  <h2><span class="m">02 · ANDROID</span>旧版迁移与界面</h2>
   <div class="panel">
-    <h3>安装</h3>
-    <ol>
-      <li>手机浏览器打开 Releases，下载 <code>LGXT-Assistant-3.2.1-android.apk</code>；</li>
-      <li>进入「设置 → 应用 → 特殊应用权限 → 安装未知应用」，允许浏览器或文件管理器安装；</li>
-      <li>点击 APK 安装；若提示「应用未安装」：先卸载旧版本、确认剩余空间 ≥ 200MB、关闭安全中心拦截后重试。</li>
-    </ol>
+    <h3>先保留资料，再迁移</h3>
+    <p>请核对 <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.0">3.2.0</a> 和 <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1">3.2.1</a> 的风险说明。旧版与当前 Beta 签名不同，不能覆盖安装。原版 3.2.x 没有 JSON 导出。请在应用外保存并核对重要资料，再按<a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">迁移指南</a>操作。</p>
   </div>
-  <h3>使用步骤</h3>
+  <h3>历史界面记录</h3>
   <ol>
     <li><strong>登录</strong>：输入理工学堂账号与密码；可勾选「记住账号密码」（保存在 App 本地存储）。
         若长时间停在 CONNECTING，v3.2.1 会在 20 秒后提示超时，可点「取消 / 重试」。</li>
@@ -139,7 +134,7 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
   <ul>
     <li><strong>MSI（推荐）</strong>：双击安装（用户级、无需管理员），从开始菜单启动；
         卸载：设置 → 应用，或 <code>msiexec /x LGXT-Assistant-3.2.1-setup.msi /qn</code>。</li>
-    <li><strong>单文件 EXE</strong>：双击运行；SmartScreen 提示时选「更多信息 → 仍要运行」。</li>
+    <li><strong>单文件 EXE</strong>：如遇 SmartScreen 警示，请停止并核对发行来源。</li>
     <li><strong>便携版 ZIP</strong>：解压到普通目录后运行 <code>LGXT-Assistant-portable.exe</code>。</li>
   </ul>
   <h3>使用步骤</h3>
@@ -182,10 +177,10 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
   <h2><span class="m">06 · FAQ</span>常见问题</h2>
   <table>
     <tr><th>现象</th><th>处理方式</th></tr>
-    <tr><td>手机禁止安装</td><td>允许「安装未知应用」后重试</td></tr>
-    <tr><td>提示「应用未安装」</td><td>卸载旧版本、清理空间、关闭安全中心拦截</td></tr>
+    <tr><td>手机禁止安装</td><td>不要绕过设备的安全警示</td></tr>
+    <tr><td>提示「应用未安装」</td><td>先确认独立备份，再核对版本、签名及设备兼容性</td></tr>
     <tr><td>登录停在 CONNECTING</td><td>v3.2.1 已修复：20 秒超时提示，可取消/重试；仍失败请检查网络</td></tr>
-    <tr><td>Windows 未知发布者</td><td>自签名证书所致，选择「仍要运行」，或使用自有 CA 证书签名</td></tr>
+    <tr><td>Windows 未知发布者</td><td>暂停运行，自签名不能独立确认发布者身份</td></tr>
     <tr><td>星图展开失败</td><td>确认网络后再次单击该恒星重试</td></tr>
     <tr><td>导出失败</td><td>检查导出目录是否可写；结果弹窗会显示原因</td></tr>
   </table>
@@ -219,12 +214,12 @@ powershell -ExecutionPolicy Bypass -File packaging\build_msi.ps1 -WixBin &lt;wix
 
 <section id="license">
   <h2><span class="m">08 · LICENSE</span>许可与声明</h2>
-  <p>GPL-3.0-or-later，详见仓库 <a href="https://github.com/styayur/LGXT-Assistant/blob/main/LICENSE">LICENSE</a>。</p>
-  <p>本工具仅限学习交流使用，请勿转卖或用于商业用途。Author: Styayur</p>
+  <p>历史版 v3.2.1 的授权与使用说明见<a href="https://github.com/styayur/LGXT-Assistant/blob/80dd433b832274e1c5fd2e1736d4a2f85d5cd241/LICENSE">当时的 LICENSE</a>。</p>
+  <p>当前主线的应用代码采用 <a href="https://github.com/styayur/LGXT-Assistant/blob/main/LICENSE">AGPL-3.0-only</a>。历史归属与第三方条款见 <a href="https://github.com/styayur/LGXT-Assistant/blob/main/NOTICE.md">NOTICE</a>。</p>
 </section>
 
 <footer>
-  <p>LGXT Assistant v3.2.1 · 教程页最后更新：2026-09-20 · 
+  <p>LGXT Assistant v3.2.1 · <a href="https://github.com/styayur/LGXT-Assistant/commits/main/docs/index.html">Web 2026.12.28</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/SECURITY.md">安全说明</a> · 
      <a href="https://github.com/styayur/LGXT-Assistant">GitHub</a> · 
      <a href="https://github.com/styayur/LGXT-Assistant/releases">Releases</a></p>
 </footer>
