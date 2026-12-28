@@ -36,11 +36,14 @@ jobs:
               sys.executable, "-m", "pip", "install",
               "-r", "mobile/requirements.txt",
               f"flet-web=={version}",
-              "playwright", "pytest",
+              "playwright==1.66.1", "pytest",
           ])
           PY
-      - run: python -m playwright install --with-deps chromium
+      # Use the runner's stable Chrome channel for the Flutter canvas, and record its build.
+      - run: google-chrome --version
       - name: Render actual Flet phone layouts with synthetic data
+        env:
+          FLET_TEST_BROWSER: chrome
         run: |
           # Use a fresh server for every scenario and wait for its actual exit.
           # A listening socket alone can belong to the last stage on a reused port.

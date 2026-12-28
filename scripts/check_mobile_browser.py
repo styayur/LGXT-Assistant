@@ -4,6 +4,7 @@ Start: python scripts/preview_mobile.py --fixture --port 8554
 Run: python scripts/check_mobile_browser.py
 These are browser renderer checks, not Android APK/device acceptance.
 """
+import os
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
@@ -12,11 +13,12 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'docs/screenshots'
 OUT.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
+    browser=p.chromium.launch(channel=os.getenv('FLET_TEST_BROWSER', 'chromium'), headless=True)
     page=browser.new_page(viewport={'width':390,'height':844})
     errors=[];page.on('pageerror',lambda e:errors.append((str(e),e.stack)))
     page.goto('http://127.0.0.1:8554')
-    page.wait_for_load_state('networkidle')
+    # Flutter exposes its own readiness signal before inserting the text editors.
+    page.wait_for_selector('flt-semantics-placeholder', state='visible')
     page.locator('flt-semantics-placeholder').dispatch_event('click')
     expect(page.get_by_role('textbox')).to_have_count(2)
     expect(page.get_by_text('Fixture · 合成数据验收，未连接真实平台',exact=True)).to_be_visible()
