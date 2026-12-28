@@ -53,7 +53,7 @@ jobs:
         run: |
           $name = 'LGXT-Assistant-Web.exe'
           "$((Get-FileHash -LiteralPath dist/$name).Hash.ToLowerInvariant())  $name" | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: dist
@@ -66,7 +66,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Missing checked out source identity' }
           python -m pip list --format=json | Set-Content -Encoding utf8NoBOM producer-inputs/python.json
           if ($LASTEXITCODE) { throw 'Python inventory unavailable' }
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: dist
           inputs: |

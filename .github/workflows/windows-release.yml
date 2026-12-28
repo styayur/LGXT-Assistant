@@ -89,7 +89,7 @@ jobs:
             "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
           } | Set-Content -Encoding utf8NoBOM (Join-Path $stage 'SHA256SUMS.txt')
           "ASSET_DIR=$stage" >> $env:GITHUB_ENV
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: release-candidate
@@ -102,7 +102,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Missing checked out source identity' }
           python -m pip list --format=json | Set-Content -Encoding utf8NoBOM producer-inputs/python.json
           if ($LASTEXITCODE) { throw 'Python inventory unavailable' }
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: release-candidate
           inputs: |
@@ -151,7 +151,7 @@ jobs:
         with:
           name: channel-release-candidate
           path: release-candidate
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: release-candidate
