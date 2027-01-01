@@ -38,6 +38,7 @@ Authoritative CI entrypoints:
 - `.github/workflows/android-apk.yml` — Android APK
 - `.github/workflows/android-release-acceptance.yml` — Android signed artifact acceptance
 - `.github/workflows/android-security.yml` — Android dependency gate
+- `.github/workflows/publish-android-beta.yml` — Publish verified Android Beta
 - `.github/workflows/finalize-release.yml` — Finalize verified Windows release
 - `.github/workflows/security.yml` — Security
 - `.github/workflows/tests.yml` — Verify

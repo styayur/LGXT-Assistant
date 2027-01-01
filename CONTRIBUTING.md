@@ -1,6 +1,6 @@
 # Contributing
 
-LGXT Assistant has multiple supported clients. Change the smallest shared boundary needed and document the channel affected.
+Android is the active client. Preserve compatibility with the historical Windows desktop and Web clients when changing shared modules. Document which channels are affected.
 
 ## Development environment
 
@@ -48,4 +48,4 @@ Add tests for shared logic. UI pull requests need screenshots and window-size co
 
 Security issues must follow [SECURITY.md](SECURITY.md), not public issues.
 
-Mobile control-tree tests use Flet 1.0.5 fixtures at 390×844, 360×740 and reduced keyboard height. Optional Flet browser previews need a compatible flet-web runtime; these are not Android device acceptance. Do not publish APKs without signing provenance and device checks.
+Mobile control-tree tests use fixtures at 390×844, 360×740 and reduced keyboard height. For browser previews, match `flet-web` to the Flet version pinned in [mobile/requirements.txt](mobile/requirements.txt); these are not Android device acceptance. Do not publish APKs without signing provenance and device checks.
