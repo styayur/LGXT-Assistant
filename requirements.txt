@@ -1,6 +1,6 @@
 keyring
 requests
-ttkbootstrap==2.2.7
+ttkbootstrap==2.2.12
 Pillow>=13.0.0,<14
 python-docx
 reportlab
