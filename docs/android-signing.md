@@ -11,23 +11,50 @@ The durable certificate expires 16 October 2056 UTC. Its public pin is committed
 
 ## Custody and verified recovery
 
-The local working PKCS12 is outside Git in the maintainer's `.lgxt-release-signing/android-beta` folder. Its random, unique store/key password is protected locally using Windows user-scoped DPAPI. Files/directories restrict access to the current user and SYSTEM. No private material is in repository files or public artifacts.
+Keep the working PKCS12 outside Git. Restrict access to the maintainer and
+SYSTEM. Windows user-scoped DPAPI protects the store password on that machine.
 
-A separate authenticated AES-256-GCM backup on D: contains the PKCS12, password, alias and recovery metadata. Its random 256-bit recovery key/instructions are in a separate ACL-protected `.lgxt-signing-recovery` folder on C:. Recovery was tested by decrypting the files from disk, reopening the restored PKCS12, signing/verifying a random challenge, independently exporting the restored certificate with JDK keytool, and using the restored credentials to sign an APK that Android SDK apksigner verified against the public pin. That local smoke APK is not the release artifact.
+The recovery test used a separate authenticated AES-256-GCM backup containing
+the PKCS12, password, alias and recovery metadata, with its 256-bit key and
+instructions protected separately. It reopened the restored PKCS12, signed
+and verified a random challenge, exported the certificate independently with
+JDK keytool and signed a test APK. Android SDK apksigner verified the public
+pin. The test APK was never a release artifact.
 
-These are separate local directories/volumes, not proven independent physical media or offsite storage. Keep an encrypted backup copy offline and its recovery file in a separate protected location. Both are needed for recovery; DPAPI alone cannot recover the password on another Windows account/machine. Never commit either file or paste its contents into an issue/chat/log.
+The test established recovery from local storage only. Keep an encrypted backup copy offline and its recovery file in a separate protected location. Both are needed for recovery; DPAPI alone cannot recover the password on another Windows account/machine. Never commit either file or paste its contents into an issue/chat/log.
 
 GitHub Environment `android-beta-signing` has a custom deployment-branch policy permitting only `main`, with two Secrets: `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Base64 is transport encoding, not encryption; GitHub stores these as encrypted Secrets. The PKCS12 uses one strong password for store/key, as required by its tooling; the alias and certificate pin are public. No repository-wide signing Secrets were added. Environment protection and Secret behavior follow [GitHub's documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
 ## Build and publication sequence
 
-1. Review changes through a PR; required CI/security must pass and merge to `main`.
-2. Dispatch `Android APK` from that exact `main` commit with `release_signing=true` and no reused candidate run. It builds the ordinary APK and isolated debug fixture separately.
-3. Only the signing job receives Environment credentials. It signs after Flet build using [Android apksigner](https://developer.android.com/tools/apksigner), then deletes its temporary keystore. Passwords enter via environment references, never command-line values. The application payload must remain byte-identical across signing.
-4. Fail closed on missing Secrets, wrong public pin, debug certificate/debuggable app, synthetic payload, incorrect package/version/SDK/ABI, ZIP integrity or checksum mismatch. SDK Build Tools are pinned to 36.0.0. Publish only the `lgxt-android-release-signed` artifact after the full run passes.
-5. Install the exact signed APK in Android 15 x86_64 emulation, check default HTTP rejection and native note backup/import, then run the separate synthetic fixture. The signing workflow has read-only repository permissions and never publishes automatically.
-6. Download the signed artifact, independently repeat SDK/signature/checksum/source checks. Only then create immutable `v3.3.0-android` at that source commit. Tag pushes intentionally do not start a different build: this order preserves the exact bytes already accepted before tagging.
-7. Create a GitHub draft marked Pre-release, upload the exact seven assets, download them afresh and run `verify_release.py` with source/certificate pins. Publish only after all gates pass; download/reverify the published assets, tag and Beta state again. Never upload a fixture/test-only APK, private key, password or recovery archive.
+1. Choose an unused version and a higher Android build number. Review the
+   package metadata, file names, previous Beta, migration tests, release
+   notes and guide together. The current scripts still name the 3.6.0 build.
+   Review the changes in a PR, pass the required checks and merge to `main`.
+2. Dispatch [Android APK](../.github/workflows/android-apk.yml) on the reviewed
+   head of `main` with `release_signing=true`, no candidate run and
+   `input_fidelity=false`. Keep the ordinary APK separate from the fixture.
+   Only the signing job receives signing credentials. It uses Android Build
+   Tools 36.0.0, passes password references through the environment and
+   removes the temporary keystore. Check the payload before and after signing.
+3. Require the release certificate and the expected package, version, SDK,
+   ABI, checksums and ZIP contents. Reject missing credentials, debug keys,
+   debuggable apps and synthetic payloads. The `attest-apk` job records all
+   seven files. Check both emulator upgrades and the separate fixture as
+   described below. Signing alone cannot authorize publication.
+4. Dispatch [Publish verified Android Beta](../.github/workflows/publish-android-beta.yml)
+   from `main` with `build_run_id` set to the reviewed signed build. If a
+   validation-only fix requires a new run, supply its successful
+   [companion run](../.github/workflows/android-release-acceptance.yml) as
+   `acceptance_run_id`. The [publisher](../scripts/publish_android_beta.py)
+   limits which files can change. A guide, notice, application, build or
+   signing change requires a new signed build.
+5. The publisher downloads `lgxt-android-release-signed`, verifies source
+   checks, identities, attestations and native receipts, and creates or
+   checks the `vX.Y.Z-android` tag at the signed source. It checks fresh
+   draft downloads before publishing as a pre-release, then verifies the
+   public release and tag. Confirm the separate anonymous download check.
+   Never distribute fixture APKs, private keys, passwords or recovery files.
 
 No historical release, tag or asset may be replaced. Installation/data migration is documented in [the Android guide](android-beta.md). Actual release outcomes belong in [VERIFICATION](VERIFICATION.md).
 
@@ -62,4 +89,4 @@ The published 3.4.0 APK passed Android SDK verification with the pinned signer. 
 
 The normal [apksigner](https://developer.android.com/tools/apksigner) check verifies v2 and v3 for the declared SDK range. For minSdk 24 it can report v1 as unused even when v1 is present. The release gate also runs `apksigner verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 23` on the same file to exercise the JAR path independently. Both reports must identify exactly one signer with the pinned SHA-256. API 23 is a verifier setting only. The APK still requires API 24 or newer.
 
-The Android 15 acceptance checks the immediate previous Beta and historical rejection. An additional Android 16 job checks the direct upgrade from public 3.3.2 with a synthetic note. Do not infer physical device support from either emulator.
+Android 15 acceptance checks the previous Beta and rejects a differently signed test copy. The historical APK is read only for its identity. An additional Android 16 job checks the direct upgrade from public 3.3.2 with a synthetic note. Do not infer physical device support from either emulator.
