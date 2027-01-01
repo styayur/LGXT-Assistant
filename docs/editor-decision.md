@@ -1,8 +1,8 @@
 # Editor selection, data conversion and dependency review
 
-Checked 24 October 2026 using authenticated GitHub CLI stars, upstream repositories and npm metadata. All four requested candidates are starred by the authenticated user. No private stars or account data are stored here.
+The comparison and measurements below describe the Windows editor selection on 24 October 2026. For a current build, check the [frontend lockfile](../frontend/package-lock.json) and [Python requirements](../requirements.txt). The pinned Tiptap packages now use 3.35.3 and ttkbootstrap uses 2.2.12.
 
-| Candidate | Upstream / current package | License | Fit and costs |
+| Candidate | Upstream / version reviewed | License | Fit and costs |
 | --- | --- | --- | --- |
 | Tiptap | [ueberdosis/tiptap](https://github.com/ueberdosis/tiptap), 3.32.0 | MIT core and selected extensions | React 19 peer support; modular ProseMirror schema; good tables, images, keyboard/history and custom math nodes. Needs our toolbar and Markdown conversion UI. React package 588,528 unpacked bytes; this is not the delivered bundle size |
 | Milkdown | [Milkdown/milkdown](https://github.com/Milkdown/milkdown), Crepe 7.22.3 | MIT | Markdown-first, KaTeX, tables, mobile-friendly editing. Crepe 3,464,473 unpacked bytes plus kit, CodeMirror and Vue dependencies; React integration is possible but adds a second component stack for this small boundary |
@@ -13,9 +13,9 @@ The repositories were not archived. GitHub reported recent pushes for all four (
 
 ## Decision
 
-Use MIT Tiptap 3.32.0 core/react/pm/starter-kit/image/table/markdown at the question solution boundary. Do not replace chat or the file workspace. Build a small toolbar suitable for narrow touch screens. The application remains AGPL-3.0-only; MIT notices and ProseMirror attributions are bundled in [editor notices](third-party-editor-notices.txt). No proprietary Tiptap templates, Pro extensions or cloud service are used.
+We selected MIT Tiptap 3.32.0 core/react/pm/starter-kit/image/table/markdown for question solutions. Do not replace chat or the file workspace. Build a small toolbar suitable for narrow touch screens. The application remains AGPL-3.0-only; MIT notices and ProseMirror attributions are bundled in [editor notices](third-party-editor-notices.txt). No proprietary Tiptap templates, Pro extensions or cloud service are used.
 
-Tiptap's published mathematics extension requires KaTeX <=0.18.x while this repository uses patched 0.19.x. We did not force peer dependency resolution. A small local inline/block math node renders through existing KaTeX with `trust:false`, bounded expansion and size. Clicking or keyboard-activating a formula edits its LaTeX. This avoids another math runtime or a second editor.
+At selection time the Tiptap mathematics extension required KaTeX <=0.18.x. The application used patched 0.19.x. We did not force peer dependency resolution. A small local inline/block math node renders through existing KaTeX with `trust:false`, bounded expansion and size. Clicking or keyboard-activating a formula edits its LaTeX. This avoids another math runtime or a second editor.
 
 The assignment chunk measured about 541 KB / 171 KB gzip during the first integration build, including the editor and assignment UI. Markdown/KaTeX is a separate shared chunk. Build output is authoritative for later revisions; loading the editor remains behind the course page's lazy import. No mobile keyboard or handwriting accuracy guarantee follows from these bundle measurements.
 
@@ -27,8 +27,8 @@ The assignment chunk measured about 541 KB / 171 KB gzip during the first integr
 - Question editing does not migrate or overwrite old workspace or chat files. Save atomically and retain `.previous.json`; unknown document schema versions must be preserved and refused on write.
 - Word/PDF export supports headings, basic bold, lists, tables, code/source text and the original image. LaTeX remains source. The Markdown sidecar preserves unsupported content; validated embedded editor raster images are included; arbitrary remote images are not fetched.
 
-## Existing dependency security
+## Dependency review on 24 October 2026
 
-`npm audit` initially found four low findings through transitive KaTeX <0.18.2. The lockfile now deduplicates KaTeX to the existing patched 0.19.x direct version, tested with Markdown and the editor. No audit severity was excluded.
+`npm audit` initially found four low findings through transitive KaTeX <0.18.2. The reviewed lockfile deduplicated KaTeX to the existing patched 0.19.x direct version, tested with Markdown and the editor. No audit severity was excluded.
 
-`pip-audit` found 35 advisories in the baseline-resolved Pillow 12.3.0. Pillow is now >=13,<14. Current ttkbootstrap 2.2.3 and 1.20.4 require Pillow <13; 1.14.7 requires <12. The legacy-compatible 1.10.1 declares Pillow >=8.2 with no upper cap and is pinned, rather than ignoring resolver constraints or shipping vulnerable decoders. It is an older MIT Tk theme library: tests and actual packaged launch must verify compatibility, and modernization of this compatibility dependency remains follow-up work. No large OCR package, vector database, cloud dependency or UI framework was added.
+`pip-audit` found 35 advisories in the baseline-resolved Pillow 12.3.0. The build moved to Pillow >=13,<14. At the time, ttkbootstrap 2.2.3 and 1.20.4 required Pillow <13 and 1.14.7 required <12. We pinned 1.10.1 at that point because it declared Pillow >=8.2 with no upper cap. This older MIT Tk theme library required compatibility testing and a packaged launch check. No large OCR package, vector database, cloud dependency or UI framework was added.

@@ -1,7 +1,7 @@
 Third-party editor notices. Application license: AGPL-3.0-only.
 
 
-=== @tiptap/core 3.32.0 (MIT) ===
+=== @tiptap/core 3.35.3 (MIT) ===
 
 MIT License
 
@@ -26,7 +26,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-blockquote 3.32.0 (MIT) ===
+=== @tiptap/extension-blockquote 3.35.3 (MIT) ===
 
 MIT License
 
@@ -51,7 +51,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-bold 3.32.0 (MIT) ===
+=== @tiptap/extension-bold 3.35.3 (MIT) ===
 
 MIT License
 
@@ -76,7 +76,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-bubble-menu 3.32.0 (MIT) ===
+=== @tiptap/extension-bubble-menu 3.35.3 (MIT) ===
 
 MIT License
 
@@ -101,7 +101,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-bullet-list 3.32.0 (MIT) ===
+=== @tiptap/extension-bullet-list 3.35.3 (MIT) ===
 
 MIT License
 
@@ -126,7 +126,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-code 3.32.0 (MIT) ===
+=== @tiptap/extension-code 3.35.3 (MIT) ===
 
 MIT License
 
@@ -151,7 +151,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-code-block 3.32.0 (MIT) ===
+=== @tiptap/extension-code-block 3.35.3 (MIT) ===
 
 MIT License
 
@@ -176,7 +176,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-document 3.32.0 (MIT) ===
+=== @tiptap/extension-document 3.35.3 (MIT) ===
 
 MIT License
 
@@ -201,7 +201,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-dropcursor 3.32.0 (MIT) ===
+=== @tiptap/extension-dropcursor 3.35.3 (MIT) ===
 
 MIT License
 
@@ -226,7 +226,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-floating-menu 3.32.0 (MIT) ===
+=== @tiptap/extension-floating-menu 3.35.3 (MIT) ===
 
 MIT License
 
@@ -251,7 +251,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-gapcursor 3.32.0 (MIT) ===
+=== @tiptap/extension-gapcursor 3.35.3 (MIT) ===
 
 MIT License
 
@@ -276,7 +276,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-hard-break 3.32.0 (MIT) ===
+=== @tiptap/extension-hard-break 3.35.3 (MIT) ===
 
 MIT License
 
@@ -301,7 +301,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-heading 3.32.0 (MIT) ===
+=== @tiptap/extension-heading 3.35.3 (MIT) ===
 
 MIT License
 
@@ -326,7 +326,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-horizontal-rule 3.32.0 (MIT) ===
+=== @tiptap/extension-horizontal-rule 3.35.3 (MIT) ===
 
 MIT License
 
@@ -351,7 +351,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-image 3.32.0 (MIT) ===
+=== @tiptap/extension-image 3.35.3 (MIT) ===
 
 MIT License
 
@@ -376,7 +376,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-italic 3.32.0 (MIT) ===
+=== @tiptap/extension-italic 3.35.3 (MIT) ===
 
 MIT License
 
@@ -401,7 +401,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-link 3.32.0 (MIT) ===
+=== @tiptap/extension-link 3.35.3 (MIT) ===
 
 MIT License
 
@@ -426,7 +426,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-list 3.32.0 (MIT) ===
+=== @tiptap/extension-list 3.35.3 (MIT) ===
 
 MIT License
 
@@ -451,7 +451,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-list-item 3.32.0 (MIT) ===
+=== @tiptap/extension-list-item 3.35.3 (MIT) ===
 
 MIT License
 
@@ -476,7 +476,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-list-keymap 3.32.0 (MIT) ===
+=== @tiptap/extension-list-keymap 3.35.3 (MIT) ===
 
 MIT License
 
@@ -501,7 +501,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-ordered-list 3.32.0 (MIT) ===
+=== @tiptap/extension-ordered-list 3.35.3 (MIT) ===
 
 MIT License
 
@@ -526,7 +526,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-paragraph 3.32.0 (MIT) ===
+=== @tiptap/extension-paragraph 3.35.3 (MIT) ===
 
 MIT License
 
@@ -551,7 +551,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-strike 3.32.0 (MIT) ===
+=== @tiptap/extension-strike 3.35.3 (MIT) ===
 
 MIT License
 
@@ -576,7 +576,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-table 3.32.0 (MIT) ===
+=== @tiptap/extension-table 3.35.3 (MIT) ===
 
 MIT License
 
@@ -601,7 +601,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-text 3.32.0 (MIT) ===
+=== @tiptap/extension-text 3.35.3 (MIT) ===
 
 MIT License
 
@@ -626,7 +626,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extension-underline 3.32.0 (MIT) ===
+=== @tiptap/extension-underline 3.35.3 (MIT) ===
 
 MIT License
 
@@ -651,7 +651,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/extensions 3.32.0 (MIT) ===
+=== @tiptap/extensions 3.35.3 (MIT) ===
 
 MIT License
 
@@ -676,7 +676,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/markdown 3.32.0 (MIT) ===
+=== @tiptap/markdown 3.35.3 (MIT) ===
 
 MIT License
 
@@ -701,7 +701,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/pm 3.32.0 (MIT) ===
+=== @tiptap/pm 3.35.3 (MIT) ===
 
 MIT License
 
@@ -726,7 +726,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/react 3.32.0 (MIT) ===
+=== @tiptap/react 3.35.3 (MIT) ===
 
 MIT License
 
@@ -751,7 +751,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-=== @tiptap/starter-kit 3.32.0 (MIT) ===
+=== @tiptap/starter-kit 3.35.3 (MIT) ===
 
 MIT License
 
@@ -799,7 +799,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-changeset 2.4.4 (MIT) ===
+=== prosemirror-changeset 2.5.1 (MIT) ===
 
 Copyright (C) 2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -822,7 +822,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-commands 1.7.2 (MIT) ===
+=== prosemirror-commands 1.7.3 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -891,7 +891,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-history 1.5.1 (MIT) ===
+=== prosemirror-history 1.5.3 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -914,7 +914,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-inputrules 1.5.1 (MIT) ===
+=== prosemirror-inputrules 1.7.0 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -960,7 +960,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-model 1.25.12 (MIT) ===
+=== prosemirror-model 1.26.0 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -983,7 +983,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-schema-list 1.5.1 (MIT) ===
+=== prosemirror-schema-list 1.6.1 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -1052,7 +1052,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-transform 1.12.4 (MIT) ===
+=== prosemirror-transform 1.14.0 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -1075,7 +1075,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-=== prosemirror-view 1.42.7 (MIT) ===
+=== prosemirror-view 1.46.0 (MIT) ===
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
