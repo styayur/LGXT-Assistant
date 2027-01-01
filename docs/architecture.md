@@ -2,15 +2,13 @@
 
 ## Android Continuity
 
-The Flet view stack owns navigation and cancellation. Dashboard commits are fenced by account, view and request generation. `session_state.py` verifies the lifetime and origin of an encrypted session before local snapshot use. Server validation still precedes authenticated reads. `continuity.py` projects allowlisted course and assignment fields into a bounded snapshot under an origin/account digest. Only a completion bit survives from the grade. Partial failures retain older rows separately from live totals. `deadlines.py` normalizes explicit times and serializes RFC 5545 events. Transport, retries and provider validation remain shared.
+The Flet view stack owns navigation and cancellation. Dashboard commits are fenced by account, view and request generation. `session_state.py` verifies the lifetime and origin of an encrypted session before local snapshot use. The app then calls the platform to validate that session before requesting fresh course data. `continuity.py` projects allowlisted course and assignment fields into a bounded snapshot under an origin/account digest. Only a completion bit survives from the grade. Partial failures retain older rows separately from live totals. `deadlines.py` normalizes explicit times and serializes RFC 5545 events. Transport, retries and provider validation remain shared.
 
 `notebook.py` serializes draft writes and debounced saves by editor generation. Each account has separate schema-1 stores for notes, drafts and dashboard state. The original store continues to hold unassigned notes, login preferences and Focus scope. No automatic ID adoption occurs. JSON import validates the entire document set before atomic replace. Backup selection, application-private storage, and offline visibility are described in the [Android guide](android-beta.md). A local namespace is not encryption. See the [release history](../CHANGELOG.md).
 
-**Android signing history, 25 October 2026**
-
-[v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) is published with a durable signing identity and a reinstall-required migration from historical 3.2.1. [Exact signed-APK/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538) and fresh draft/published asset verification passed. Source `e402b78e558cc763b0e1fad87991674bb8bc831f`. This status supersedes historical preparation/blocker statements below. See [installation/data migration](android-beta.md) and [signing custody](android-signing.md).
-
-LGXT Assistant is one product with several clients sharing Python domain behavior. This document defines the architecture to prevent new work from accumulating across legacy and current paths.
+LGXT Assistant shares Python domain code across clients. Android is the
+active client. Keep shared changes compatible with the historical Windows
+clients.
 
 ## Current channels
 
@@ -21,11 +19,11 @@ LGXT Assistant is one product with several clients sharing Python domain behavio
 | Android | `mobile/src/main.py` | Flet client | 3.6.0 Continuity on the [Android Beta channel](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android). Historical 3.2.1 requires reinstall |
 | Legacy Tk | `default.pyw --legacy` | `ui/` package | Compatibility support; not the target for new product work |
 
-Android 3.3 Beta retains Flet/Python. The app imports the shared transport, provider and document modules directly from `mobile/src`; no Windows binary dependency is shipped to Android. The Android build compiles its own Pillow 13 wheel using the pinned source recipe in `scripts/build_android_wheels.sh`, supplied through `PIP_FIND_LINKS`. The recipe disables unused font/TIFF extensions and preserves PNG/JPEG/WebP decoding. Desktop requirements remain platform-compatible.
+Android uses Flet and Python. The app imports the shared transport, provider and document modules directly from `mobile/src`; no Windows binary dependency is shipped to Android. The Android build compiles its own Pillow 13 wheel using the pinned source recipe in `scripts/build_android_wheels.sh`, supplied through `PIP_FIND_LINKS`. The recipe disables unused font/TIFF extensions and preserves PNG/JPEG/WebP decoding. Desktop requirements remain platform-compatible.
 
 Mobile work captures session/view generations so stale worker completions cannot navigate a newer page. Navigation and background lifecycle events stop local AI reception. A separate fixture entry is copied only into a test APK; the ordinary APK keeps the production entry. Emulator reruns may reuse a candidate only after app/dependency source comparison.
 
-Local notes use schema-1 app-private JSON, bounded to 32 MiB. Writes flush then atomically replace; the current document and previous revision commit together. The offline library and validated backup import/export do not require a platform login. Corrupt/future data is preserved rather than silently reset. See [Android research](research/ANDROID_LIMITATIONS.md) for limits and [Android guide](android-beta.md) for backup behavior.
+Local notes use schema-1 app-private JSON, bounded to 32 MiB. Writes flush then atomically replace; the current document and previous revision commit together. The offline entry on the login screen opens only the unassigned library. Access to account notes requires login or restoration of a valid local session. Each library has its own backup. Corrupt/future data is preserved rather than silently reset. See [Android research](research/ANDROID_LIMITATIONS.md) for limits and [Android guide](android-beta.md) for backup behavior.
 
 ## Core domain
 
@@ -55,7 +53,17 @@ The LGXT platform is accessed through the user's own account. AI requests go onl
 
 ## Release boundary
 
-Channel versions may differ. Release asset names must identify platform and channel, and release notes must state known limitations. No workflow may publish a build from an untagged or unverified source state.
+Channel versions may differ. Release asset names must identify platform and channel, and release notes must state known limitations. The [Android signing procedure](android-signing.md) verifies the signed build
+before tagging its exact source. The publisher validates the tag and the draft
+assets before making a Beta public.
+
+The [app manifest](../mobile/pyproject.toml) and [mobile requirements](../mobile/requirements.txt)
+specify Flet and secure storage 1.2.2. The [APK workflow](../.github/workflows/android-apk.yml)
+still selects Flet CLI 1.1.4 and Flutter 3.47.9 for the reviewed
+[privacy backport](../scripts/apply_flutter_autofill_backport.py).
+Check SDK and application compatibility on the actual APK before release.
+The synthetic browser run uses the app’s Flet version and cannot validate
+the Android build toolchain.
 
 
 ## Assignment document upgrade (schema 1)
@@ -66,6 +74,6 @@ React keeps its existing course/source navigation, workspace files and chat. `Qu
 
 Question files are keyed by SHA-256 of course/work/question IDs. Schema 1 records source image/text, recognition, corrections, solution Markdown, explicitly selected source excerpts, platform answer and timestamps. Saves are atomic with a previous-version copy. Unsupported versions are refused without overwriting. Existing workspace/conversation files are unchanged. Source references name only actual supplied context; no retrieval/citation service or vector database is implied.
 
-See SECURITY.md for HTTP compatibility and trust boundaries, docs/editor-decision.md for conversion/extension trade-offs, and docs/user-guide.md for user-facing operations. Platform success acknowledgment is distinct from independent final-grade verification, which is not available.
+See [Security](../SECURITY.md) for transport rules, [editor decisions](editor-decision.md) for conversion limitations and [the guide](user-guide.md) for instructions. Platform success acknowledgment is distinct from independent final-grade verification, which is not available.
 
 Flet 1.0 migration uses current Button/BoxFit/dialog APIs and a bounded atomic `mobile/src/local_store.py` under the durable FLET_APP_STORAGE_DATA directory. Legacy SharedPreferences migration reads only the saved username and removes the old password; no credential is written there.

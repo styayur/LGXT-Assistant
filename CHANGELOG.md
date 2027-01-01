@@ -8,16 +8,6 @@
 - Keep package and signer identity, versionCode 11. [Migration and limitations](docs/releases/v3.6.0-android.md).
 - [Published pre-release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) from `bd12450a5d5fd7e461766c3d45cdfa1f06350dc9`. The APK is 117,494,082 bytes with SHA-256 `475c672446a1b800534265e89e18e44e59e6b502b02b570b67f0b7da4b50421e`. Verified upgrades from 3.5.0 and 3.3.2 on x86_64 emulators. [Evidence and limitations](docs/VERIFICATION.md).
 
-## Unreleased
-
-- Android 3.3.3 Beta candidate, not published: bound dashboard and course requests with a shared deadline, limited retries and a watchdog so an offline refresh cannot stay on the loading view.
-- Keep the encrypted session and last loaded courses when a refresh fails because of DNS, timeout or a server error. Return to login only for explicit logout or a confirmed authentication failure on login, userInfo or myCourses.
-- Isolate a failed course, retry it without discarding successful courses, and do not present incomplete coverage as all work complete. A valid empty assignment list stays distinct from a load failure.
-- Cancel the in-flight client on logout and ignore a stale dashboard commit after navigation or logout.
-- Restore Android login session handling to the v3.2.1 contract: keep the authenticated client, send the same form headers, and show the platform message.
-- Ask once before plaintext HTTP and remember that choice only. Do not save passwords or session tokens, rewrite the platform URL to HTTPS, or disable certificate validation.
-- Real-device login and OCR remain unverified.
-
 ## Android 3.5.0 Beta · Focus — 26 December 2026
 
 - Home no longer carries a permanent plaintext-HTTP banner. Enabling plaintext compatibility explains the risk once, settings keep showing the real connection state and the risk note, and TLS validation, credential storage and network limits are unchanged. Consent state is never presented as a secure connection.
@@ -28,14 +18,35 @@
 - Adding 87 Focus regressions (access-state classification, scope selection and persistence, statistics correctness, dashboard wording and rendered UI) on the existing Flet test harness, plus a staged browser renderer acceptance script and synthetic 7-course / 29-assignment fixture. No new runtime dependency, transport rewrite, backend or design-system work.
 - Published as [v3.5.0-android](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.5.0-android) from `d9edec1a96aa39dbbf65d2a3489020ede89d084c`: a 117,469,506-byte pre-release APK, SHA-256 `88fa6dac5028ee1391a5a2154d6042f453f208afe769b874496eee72b2d6ff3c`, verified by emulator upgrades from the public 3.3.2 and 3.4.1 Betas. One unreachable Pillow advisory is exempted with recorded evidence. See [verification](docs/VERIFICATION.md) and [release notes](docs/releases/v3.5.0-android.md).
 
+## Android 3.4.1 and 3.4.0 Betas · 20 December 2026
+
+- [3.4.1](docs/releases/v3.4.1-android.md) kept the certificate and standardized the JAR certificate entry. Emulator upgrades passed. The reported vivo installer warning remains unverified on the phone.
+- [3.4.0](docs/releases/v3.4.0-android.md) switched to a light interface in both system modes and kept the note save controls visible in the editor.
+
+## Android 3.3.3 Beta · 2 December 2026
+
+[Published Android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.3-android) from `71e3602adb066461ca15c4e77335452718924deb`. This update followed the [3.3.2 privacy release](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.2-android).
+
+- Bound dashboard and course requests with a shared deadline, limited retries and a watchdog so an offline refresh cannot stay on the loading view.
+- Keep the encrypted session and last loaded courses when a refresh fails because of DNS, timeout or a server error. Return to login only for explicit logout or a confirmed authentication failure on login, userInfo or myCourses.
+- Isolate a failed course, retry it without discarding successful courses, and do not present incomplete coverage as all work complete. A valid empty assignment list stays distinct from a load failure.
+- Cancel the in-flight client on logout and ignore a stale dashboard commit after navigation or logout.
+- These checks used synthetic account and course data. The original issue was not retested with a real account.
+
+## Earlier login changes
+
+- Keep the authenticated client and display the platform’s response when login fails.
+- Ask before sending credentials over HTTP. The initial implementation remembered only that choice. [Android 3.3.1](docs/releases/v3.3.1-android.md) added optional encrypted session restoration. Passwords remain excluded.
+- Physical-device login and OCR accuracy remained unverified.
+
 ## Android 3.3.0 Beta — 25 October 2026
 
 - Publish [v3.3.0-android](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) from `e402b78e558cc763b0e1fad87991674bb8bc831f` with the durable Beta certificate. Historical 3.2.1 requires backup and reinstall.
 - Build security-patched Pillow 13 for ARM64/x86_64; preserve image/resource validation and full decoding.
 - Improve offline notes, backup/recovery, HTTP warnings, cancellation and single-use confirmation. Restore only after the import dialog has closed; duplicate/late events preserve the previous revision.
-- Verify the exact release-signed APK in Android 15 x86_64, including HTTP rejection, same-certificate reinstall with notes retained, and export/edit/import recovery. 129 Python tests and 18 native fixture self-checks pass; real platform/provider/OCR/physical ARM64 coverage remains unverified.
+- Verify the exact release-signed APK in Android 15 x86_64, including HTTP rejection, same-certificate reinstall with notes retained, and export/edit/import recovery. 129 Python tests and 18 native fixture self-checks pass; the release tests used synthetic data. A [separate login check on 20 November](docs/VERIFICATION.md#real-account-apk-follow-through--20-november-2026) covered the exact 3.3.0 and 3.3.1 APKs on an emulator.
 
-## Android 3.3.0 Beta preparation (not published)
+## Android 3.3.0 preparation before signing approval
 
 - Build Pillow 13.0.0 Android ARM64/x86_64 wheels from hash-verified source with pinned NDK, CPython support and build constraints; retain full PNG/JPEG/WebP validation without a vulnerable downgrade.
 - Fully decode accepted images and enforce response MIME equality. Validate vision capability/images on every provider request path and bound streamed events before parsing.
@@ -58,7 +69,7 @@
 - Add recoverable schema-1 documents and Markdown/Word/PDF exports with explicit source-math limitations.
 - Improve the separate Flet Android UI, image zoom, saved notes and explicit contextual recognition/AI.
 - Patch Pillow/KaTeX dependencies and document the editor/license decision and channel release gates.
-- Android production artifact withheld pending signing and device verification. Published Windows state is recorded in docs/VERIFICATION.md.
+- The Android package was held for signing and device checks until the 25 October 2026 Beta release. Published Windows state is recorded in docs/VERIFICATION.md.
 
 ## Earlier governance work
 
@@ -66,7 +77,7 @@
 - Standardize repository governance, issue forms, dependency automation, and
   Windows/frontend CI.
 - Preserve the project-specific licensing notice separately while restoring a
-  machine-recognizable GPL-3.0 license file.
+  machine-recognizable GPL-3.0 license file at that point in the project. See [NOTICE.md](NOTICE.md) for the licensing history and [LICENSE](LICENSE) for the current AGPL-3.0-only terms.
 
 ## 4.1.0-web
 

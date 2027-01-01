@@ -1,11 +1,22 @@
 # Android Material 3 design and skill review
 
-Source: https://github.com/skydashnet/material-design-3-ui-skill
-Pinned commit: `82783f76de4a5b08a60421cae935cf8de7ca1ee8` (reviewed 2026-11-18).
-MIT, copyright 2026 Material Design 3 UI Skill contributors. Vendored declarative
-guidance and original LICENSE in `material3-skill/`. No installer executed.
-Reviewed SKILL.md, navigation, forms and accessibility. The upstream tree includes
-install/uninstall shell scripts and a validator; none is required by the app.
+This review describes the [3.3.1 design](../releases/v3.3.1-android.md) on
+18 November 2026. The local [guidance](material3-skill/SKILL.md) includes only
+the [navigation](material3-skill/references/navigation.md),
+[forms](material3-skill/references/forms-and-input.md) and
+[accessibility](material3-skill/references/accessibility.md) references.
+For other references named in the guidance, consult the
+[pinned upstream tree](https://github.com/skydashnet/material-design-3-ui-skill/tree/82783f76de4a5b08a60421cae935cf8de7ca1ee8).
+The [MIT license](material3-skill/LICENSE) credits the Material Design 3 UI Skill
+contributors, 2026. The app uses no upstream installer or validator.
+
+## Subsequent changes
+
+- [3.4.0](../releases/v3.4.0-android.md) keeps the interface light regardless of system appearance.
+- [3.5.0](../releases/v3.5.0-android.md) moved the persistent transport status to Settings. HTTP still requires consent.
+- [3.6.0](../android-beta.md) can display a saved snapshot before server validation. Only a locally valid encrypted session can open that account’s snapshot. Refresh online before treating the statistics as current.
+
+## Original design
 
 Intent: students continuing unfinished assignments with one hand. Deadline-ordered
 unfinished work is the focal content, then completion progress, then courses and
@@ -30,8 +41,8 @@ larger; icon-only controls have tooltips. System light/dark mode uses semantic
 roles. Formula preview remains safe editable LaTeX source; no untrusted web image
 loading or unmeasured rendering engine is introduced.
 
-Session storage: optional device-encrypted token/cookies via flet-secure-storage,
-never a password. The API origin is pinned within the stored envelope and a fresh
+Session storage: optional encrypted session via flet-secure-storage, including
+the username, token and cookies. Passwords are excluded. The API origin is pinned within the stored envelope and a fresh
 userInfo check validates restoration. Local note schema 1 and exported backup
 format are unchanged. Secure storage failure falls back to manual login; no
 plaintext session fallback. Logout invalidates in-flight work and deletes storage.

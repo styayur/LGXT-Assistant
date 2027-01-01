@@ -2,6 +2,24 @@
 
 Research date: **2026-10-24 (Asia/Singapore)**. [Android 3.3 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) was published on 25 October 2026 after the final signed-APK/native gates passed; research observations dated 24 October remain historical evidence. Application license: AGPL-3.0-only. No real LGXT credentials, grades, paid model calls or private course material were used.
 
+## How to read this record
+
+The build numbers, dependency versions and behaviours below refer to the
+October 3.3.0 investigation unless a later date is given. For current
+instructions see [the Android guide](../android-beta.md).
+
+- **Do not install or use APKs from 3.2.0, 3.2.1 or 4.1.0-web.** The
+  [quarantine record](../../packaging/android/quarantine.json) covers three
+  distinct files. Historical certificate or tag checks cannot establish that
+  the APK matches the published checksum list. Verify external backups before
+  uninstalling.
+- The [20 November account check](../VERIFICATION.md#real-account-apk-follow-through--20-november-2026)
+  applies only to the tested 3.3.0 and 3.3.1 APKs. Android 3.3.1 added
+  encrypted session restoration. Android 3.5.0 moved the connection status to
+  Settings. Android 3.6.0 added separate libraries and autosave.
+- The [security policy](../../SECURITY.md) covers the later Pillow advisory,
+  the affected published files and the changes to the build recipe.
+
 ## 1. Patched image decoder and packaging (release critical)
 
 **Problem / impact.** Flet packaging installs platform wheels, rather than compiling a desktop wheel for Android. The previous [candidate 40000566710](https://github.com/styayur/LGXT-Assistant/actions/runs/40000566710) could not resolve Pillow >=13 for Android ARM64. Desktop/manylinux ARM wheels are not Android wheels.
@@ -51,13 +69,13 @@ Historical package `io.github.styayur.lgxt_assistant_mobile`, versionName 3.2.1,
 
 **Status / recommendation.** Source and synthetic tests cover the default boundary. Real LGXT login/submission remains untested. Platform-operated TLS deployment or a verifiable official HTTPS endpoint is the appropriate fix; do not introduce an untrusted forwarding service. TLS negotiation must be retested with certificate validation and a documented API path when the operator supplies it.
 
-**2026-11-18 follow-up.** The published APK `LGXT-Assistant-3.2.0-android.apk` matches tag `v3.2.0` (`9db4666f12d46297388873716d9e59c47f701786`); its manifest has no cleartext flag. v3.2.1 fixed the Flet CONNECTING hang and kept one session for login and later calls. Current Android login created a second client and copied only the token, so response cookies were dropped and a successful login could bounce back to the login screen. Platform messages such as a rejected password or an expired session were also replaced by a generic error. A credential-free POST to the HTTP login endpoint still returns HTTP 200 JSON and no Set-Cookie; HTTPS was not called again. The fix keeps the authenticated session, restores the v3.2.1 request headers and platform message, and asks once before plaintext HTTP. The choice can be remembered. Passwords and tokens are not. Global cleartext is not enabled and certificate validation is not disabled. This does not verify login on a device or against a real account.
+**2026-11-18 follow-up.** The November investigation associated `LGXT-Assistant-3.2.0-android.apk` with tag `v3.2.0` (`9db4666f12d46297388873716d9e59c47f701786`); its manifest has no cleartext flag. v3.2.1 fixed the Flet CONNECTING hang and kept one session for login and later calls. At that point Android login created a second client and copied only the token, so response cookies were dropped and a successful login could bounce back to the login screen. Platform messages such as a rejected password or an expired session were also replaced by a generic error. A credential-free POST to the HTTP login endpoint still returns HTTP 200 JSON and no Set-Cookie; HTTPS was not called again. The fix keeps the authenticated session, restores the v3.2.1 request headers and platform message, and asks once before plaintext HTTP. The choice can be remembered. That revision did not remember passwords or tokens. Global cleartext is not enabled and certificate validation is not disabled. This does not verify login on a device or against a real account.
 
 ## 4. OCR and image-to-LaTeX (quality unknown)
 
 **Current path.** A user selects the current question, inspects its original image, confirms model vision support and explicitly invokes recognition. The prompt requests JSON containing exactly two string fields, `text` and `latex`, without solving. The shared parser bounds output to 64,000 characters, each field to 30,000, rejects malformed structure, and requires manual correction/application. Model output is not an authoritative answer.
 
-**Reproducible corpus.** Run `py -3.13 scripts/benchmark_ocr.py` after `npm ci` and installing Playwright Chromium. [ocr-fixtures/results.json](ocr-fixtures/results.json) and twelve self-authored PNGs cover powers/subscripts, fractions, radicals, Greek letters, matrices, integrals, derivatives and engineering expressions, plus low resolution, blur, crop and lined background. These are project-owned synthetic fixtures, not student work. Rendering uses the project's KaTeX with trust disabled and bounded expansion. Mock responses deliberately include wrong formulas, malformed JSON and unsupported/untrusted commands.
+**Reproducible corpus.** Run `py -3.13 scripts/benchmark_ocr.py` after `npm ci --prefix frontend` and installing Playwright Chromium. [ocr-fixtures/results.json](ocr-fixtures/results.json) and twelve self-authored PNGs cover powers/subscripts, fractions, radicals, Greek letters, matrices, integrals, derivatives and engineering expressions, plus low resolution, blur, crop and lined background. These are project-owned synthetic fixtures, not student work. Rendering uses the project's KaTeX with trust disabled and bounded expansion. Mock responses deliberately include wrong formulas, malformed JSON and unsupported/untrusted commands.
 
 | Measurement | Actual local MOCK result | Interpretation |
 | --- | --- | --- |
@@ -88,7 +106,10 @@ Tracked acceptance: [OCR benchmark issue #25](https://github.com/styayur/LGXT-As
 
 ## 6. Word/PDF formulas (deferred; no Android export claim)
 
-**Evidence.** `exporter.export_question_document` returns `equations: latex-source`. Current Word paragraphs and PDF text contain LaTeX source alongside existing headings, tables, code and validated raster images. They do not contain Word `m:oMath` objects or typeset PDF equations. Earlier export tests inspect the document structure; React's KaTeX preview does not change exported formats.
+**Later development.** A [desktop and browser source option](EQUATION_PREVIEW.md)
+now retains the LaTeX and can add a bitmap. Android still has no Word or PDF export.
+
+**October evidence.** `exporter.export_question_document` returns `equations: latex-source`. The resulting Word paragraphs and PDF text contain LaTeX source alongside existing headings, tables, code and validated raster images. They do not contain Word `m:oMath` objects or typeset PDF equations. Earlier export tests inspect the document structure; React's KaTeX preview does not change exported formats.
 
 | Option | Benefit | Cost / licensing / decision |
 | --- | --- | --- |

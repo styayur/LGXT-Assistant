@@ -1,8 +1,14 @@
-# Assignment upgrade release notes
+# Assignment upgrade release notes · October 2026
+
+For Android 3.6.0 Beta, see the [migration guide](docs/android-beta.md) and
+[security notice](SECURITY.md). Avoid the APKs attached to 3.2.0, 3.2.1 and
+4.1.0-web. Verify an external backup before uninstalling.
 
 **Android publication, 25 October 2026:** [v3.3.0-android Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.3.0-android) is published with a durable signing identity and a reinstall-required migration from historical 3.2.1. [Exact signed-APK/native acceptance](https://github.com/styayur/LGXT-Assistant/actions/runs/40167960538) and fresh draft/published asset verification passed. Source `e402b78e558cc763b0e1fad87991674bb8bc831f`. This status supersedes historical preparation/blocker statements below. See [installation/data migration](docs/android-beta.md) and [signing custody](docs/android-signing.md).
 
-Channel candidates: Windows desktop **4.1.0**, Windows web **4.2.0-web**, Android **3.3.0-android**. These are beta feature releases; passing CI does not establish stable maturity. Availability is recorded in [verification](docs/VERIFICATION.md) and on each GitHub release page.
+The October upgrade covered [Windows desktop 4.1.0](docs/releases/v4.1.0.md),
+[Windows Web 4.2.0](docs/releases/v4.2.0-web.md) and
+[Android 3.3.0](docs/releases/v3.3.0-android.md). These are beta feature releases; passing CI does not establish stable maturity. Availability is recorded in [verification](docs/VERIFICATION.md) and on each GitHub release page.
 
 The minor increments reflect additive assignment documents, contextual AI and recognition workflows. Desktop advances from 4.0.1 to 4.1.0; web from 4.1.0-web to 4.2.0-web; Android source from historical 3.2.1 to 3.3.0-android. Old workspace/chat files remain usable. Requiring explicit HTTP compatibility is an intentional security behavior change.
 
@@ -13,15 +19,22 @@ The minor increments reflect additive assignment documents, contextual AI and re
 - Recoverable schema-1 question files, previous-version backup and Markdown/Word/PDF export. Equations in Word/PDF are source; validated embedded editor raster images are also included.
 - Separate Android visual/input improvements, zoomable original images, saved notes, contextual AI and recognition; no desktop rich editor/crop/Word/PDF parity claim.
 
-The official HTTP endpoint responds; HTTPS was not verified. Insecure compatibility transmits passwords/tokens/grades in plaintext and shows a persistent warning. No real account login, grade writes, paid model requests or live OCR accuracy study was performed. Automated model and platform workflows use synthetic fixtures. Unknown models require capability confirmation. No vector retrieval, invented citations, comprehensive OCR, handwriting or diagram guarantee.
+In October 2026, the official HTTP endpoint responded. HTTPS could not be verified. Insecure compatibility transmits passwords/tokens/grades in plaintext and shows a persistent warning. No real account login, grade writes, paid model requests or live OCR accuracy study was performed. Automated model and platform workflows use synthetic fixtures. Unknown models require capability confirmation. No vector retrieval, invented citations, comprehensive OCR, handwriting or diagram guarantee.
 
-A durable Android signing identity is unavailable. Emulator candidate outcomes are recorded separately; no physical ARM64 device acceptance is claimed. The release remains unpublished until its gates pass. Windows packaging and publication require checks against the exact intended source/tag; checksums are meaningful only for the assets actually attached to that release. Historical releases and tags are not rewritten.
+No physical ARM64 device acceptance was claimed. Windows packages required
+checks against the intended source and tag. Each checksum applies only to the
+corresponding release asset. The historical files and tags remain unchanged.
 
 Application license remains AGPL-3.0-only. Tiptap/ProseMirror MIT notices are distributed; prior attribution remains in NOTICE.md.
 
-The Android OAuthlib audit blocker was resolved by migrating to Flet 1.0.5 and requiring OAuthlib >=4,<5. The mobile control flows and atomic local notes store are regression-tested; no advisory is ignored. Android release signing remains unresolved; native candidate acceptance is tracked in docs/VERIFICATION.md. No Android 3.3 release is published.
+## Before Android signing approval
 
-Android candidate build evidence: [run 40000566710](https://github.com/styayur/LGXT-Assistant/actions/runs/40000566710) reached arm64 dependency packaging, but Flet’s wheel index offers Pillow 12.2/12.3 and no security-required Pillow >=13 wheel. No insecure downgrade was used. That historical binary-dependency failure is superseded by the source-built Pillow 13 candidates in the Android preparation record. Native Android 15 x86_64 acceptance passed (run 40095767034); durable signing and the historical-upgrade decision still gate publication.
+The team resolved the OAuthlib blocker at that stage by moving to Flet 1.0.5
+and requiring OAuthlib 4.x. The [first wheel attempt](https://github.com/styayur/LGXT-Assistant/actions/runs/40000566710)
+could not obtain a supported Pillow 13 wheel for Android. The project built it
+from source and ran the [Android 15 x86_64 candidate tests](https://github.com/styayur/LGXT-Assistant/actions/runs/40095767034).
+Signing and the migration decision were still pending on 24 October. The
+25 October release above records the outcome.
 
 ## Android 3.3 preparation update — 2026-10-24
 

@@ -1,25 +1,31 @@
 # LGXT Assistant · 理工学堂助手
 
+[中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
+
 > **Do not install or use APKs from 3.2.0, 3.2.1 or 4.1.0-web. The first two conflict with their checksums. The Web manifest omits the APK. [Verify backups before uninstalling](docs/android-beta.md).**
 
-A task-focused assistant for handling assignments on 理工学堂, from submission and image-to-LaTeX to AI-assisted problem solving and export.
+Use LGXT Assistant to check 理工学堂 assignments, save study notes and turn question images into editable LaTeX. You can ask a configured AI service about the current question.
 
 **[Download Android 3.6.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android)** · Android 7.0+ · Back up notes before upgrading. Windows builds are historical.
 
-**Android 3.6.0 Beta · [Continuity](docs/releases/v3.6.0-android.md)**. With an unexpired encrypted session, open the last snapshot offline and refresh when connected. Cached totals cannot confirm completion. Use the calendar icons to export timed deadlines as ICS. Notes autosave locally. Back up each account and the separate unassigned library before uninstalling. Manufacturer-specific behaviour is unverified.
+The [3.6.0 APK](docs/releases/v3.6.0-android.md) includes the Pillow module covered by a [security advisory](SECURITY.md#dependency-advisory-exemption-25-december-2026). The reviewed app paths do not call it. The change to later builds does not apply to this download.
 
-[中文](README.zh-CN.md) · [Releases](https://github.com/styayur/LGXT-Assistant/releases) · [Guide](docs/user-guide.md) · [Security](SECURITY.md) · [Verification](docs/VERIFICATION.md)
+## First steps on Android
+
+1. Check the APK against `SHA256SUMS.txt` on the release page. Read the [migration guide](docs/android-beta.md) before removing an older version.
+2. Sign in and sync. With an unexpired encrypted session, you can view the last snapshot offline. Refresh when connected to confirm which assignments are complete. The calendar icons export deadlines with a known time to an ICS file.
+3. Check the save indicator after editing. Before uninstalling, save drafts and restore any notes you want from the trash. Export and verify a separate backup for each account and for the unassigned library. Phone-specific behaviour remains unverified.
 
 [![Verify](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/styayur/LGXT-Assistant/actions/workflows/tests.yml)
 [![AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 
 <img src="docs/screenshots/android-3.6.0-dashboard-fixture.png" width="360" alt="Android 3.6.0 Continuity home with synthetic assignments on the Flet renderer">
 
-Android 3.6.0 · Continuity home, rendered by the app's own Flet engine with synthetic assignments. Historical signed-APK emulator captures: [login screen](docs/screenshots/android-3.4.0-native-login.png) · [editor preview](docs/screenshots/android-3.4.0-question-fixture.png) · [offline library preview](docs/screenshots/android-3.4.0-library-fixture.png)
+Android 3.6.0 · Continuity home, rendered by the app's own Flet engine with synthetic assignments. Android 3.4.0 login on an emulator and two synthetic previews: [login screen](docs/screenshots/android-3.4.0-native-login.png) · [editor preview](docs/screenshots/android-3.4.0-question-fixture.png) · [offline library preview](docs/screenshots/android-3.4.0-library-fixture.png)
 
 ## Start with an assignment
 
-Android puts unfinished assignments, platform deadlines, remaining attempts and loaded progress first, counted over the courses you choose. A course whose 图书增值码 is not bound is reported as not activated instead of as a load failure, so it adds no error card, no meaningless retry button and no distortion to the totals; genuine partial course-load failures stay visible and are aggregated with a detail list. Open a task directly from the phone home screen.
+The home screen shows unfinished assignments, deadlines, remaining attempts and progress. Tap the filter on the to-do card to choose which courses count. Automatic mode excludes courses marked **未激活** (no book activation code linked). For a loading failure, open **查看未加载的课程** and retry the affected courses.
 
 - Zoom the original question image, edit LaTeX/question/solution notes, and explicitly request question-bound AI or recognition.
 - Read local materials offline; export/import backups through the native picker with a previous revision retained. Android has no desktop rich editor, crop tool or Word/PDF export.
@@ -29,7 +35,9 @@ For historical Windows tools, see the [user guide](docs/user-guide.md).
 
 ## Transport limitation
 
-**The official HTTP endpoint responds, but HTTPS could not be verified on 24 October 2026.** Login and authenticated requests over HTTP stay blocked until an explicit plaintext compatibility choice. That choice can be remembered; passwords are never saved. Android can optionally retain an origin-bound token/cookie session in device encrypted storage and validates it with the platform on restart. The app does not rewrite the HTTP platform address to HTTPS and does not disable certificate validation. Plaintext traffic can be intercepted or altered. The React and legacy Tk interfaces keep a persistent warning. Since 3.5.0, Android explains the risk once when plaintext compatibility is first enabled and the settings page always reports the actual connection state, so acknowledging the risk is never presented as an encrypted connection. Prefer a verified HTTPS API configured through LGXT_API_BASE where available. See [transport evidence and policy](SECURITY.md).
+**On 24 October 2026 the official HTTP endpoint responded. The HTTPS check was inconclusive.** The app blocks HTTP requests until you allow plaintext access. Anyone who intercepts that traffic could read or alter it. The app does not switch protocols or disable certificate checks. Where available, operators can set `LGXT_API_BASE` to a verified HTTPS API.
+
+Android remembers the plaintext choice and shows the connection state in Settings. Changing it requires signing in again. **在此设备恢复会话** is selected by default where secure storage is available. Clear it on a shared device. It saves an encrypted session for up to seven days, including your login name, the platform address, token and cookies. Android never saves your password. The Windows clients keep a visible warning in plaintext mode. See [transport and storage details](SECURITY.md).
 
 Images are restricted to the configured platform host, public destinations and supported raster formats. External hosts, redirects, private IP addresses, invalid images, oversized responses and unsafe data URLs are rejected. Some legitimate external image hosts may therefore be unavailable until independently reviewed.
 
@@ -45,11 +53,11 @@ Verify downloads against the published `SHA256SUMS.txt`. See [release channels](
 | Windows web | [v4.2.0-web beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v4.2.0-web) | Windows 10/11 x64; launch the Web EXE, retain its console, use its private loopback link in Edge/Chrome; no WebView2 needed |
 | Android | [v3.6.0 Beta](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android) | Android 7.0/API 24+, ARM64, with x86_64 for emulation. Same durable certificate: emulator tests confirmed in-place upgrades from the official 3.3.2 and 3.5.0 Betas. Verify external backups before removing 3.2.0/3.2.1. See [migration guide](docs/android-beta.md) |
 
-New Windows asset names identify channel, version and platform; check every download against that release's `SHA256SUMS.txt`. No MSI or signing trust is claimed. Historical tags/assets remain unchanged, including an old Android asset attached to a web release; use [v3.2.1](https://github.com/styayur/LGXT-Assistant/releases/tag/v3.2.1) only for historical Android reference.
+The Windows Betas have no MSI. A checksum alone cannot establish who signed a file. The warning above applies to the Android attachment on the older Web release.
 
 ## Local data and development
 
-Windows documents, conversations and settings live under `%APPDATA%\LGXT-Assistant\desktop`. Close the app before backing up `%APPDATA%\LGXT-Assistant`; exports need their own backup. AI keys use the OS credential store. Android notes use local app storage; API keys stay in memory and old plaintext saved passwords are removed. Logout clears the active platform token.
+Windows documents, conversations and settings live under `%APPDATA%\LGXT-Assistant\desktop`. Close the app before backing up `%APPDATA%\LGXT-Assistant`; exports need their own backup. AI keys use the OS credential store. On HTTPS the Windows clients can also remember the platform password if requested. Android notes use local app storage; API keys stay in memory and old plaintext saved passwords are removed. Logout clears the active platform token.
 
 Use Python 3.13 and Node.js 22 or later supported by Vite:
 
@@ -68,4 +76,4 @@ Application source is [AGPL-3.0-only](LICENSE), copyright StyAyur. [Historical a
 
 Historical 3.3.0 native Android 15 emulator captures: [login](docs/screenshots/android-native-login.png) · [fixture keyboard](docs/screenshots/android-native-keyboard-fixture.png) · [fixture saved note](docs/screenshots/android-native-saved-fixture.png). These do not establish physical ARM64 compatibility.
 
-Android preparation: [guide and backup](docs/android-beta.md) · [evidence and limitations](docs/research/ANDROID_LIMITATIONS.md). Test/debug and fixture APKs are not distributable releases.
+Android references: [guide and backup](docs/android-beta.md) · [evidence and limitations](docs/research/ANDROID_LIMITATIONS.md). Test/debug and fixture APKs are not distributable releases.

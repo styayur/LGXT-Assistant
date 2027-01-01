@@ -1,5 +1,7 @@
 # LGXT Assistant 桌面 UI / UX 重构
 
+本文记录 Windows 桌面版从 Tk 迁移到 React 的初版设计、包体测量与模拟数据验收。后续[作业工作区](releases/v4.1.0.md)增加了题目编辑和导出功能。当前 Android 客户端采用[独立架构](architecture.md)。
+
 ## 架构分析与选择
 
 原桌面为 Tkinter / ttkbootstrap，多页面以 mixin 组合到 `ui.App`。`api.py` 管理平台登录态，`tasks.py` 负责收集、批量导出和提交，`exporter.py` 生成 Word / PDF，`config.py` 管理 INI 和系统凭据。Android 使用独立的 Flet 入口。
@@ -91,6 +93,8 @@ frontend/src/
 - 未配置真实模型密钥、未使用真实理工学堂账号执行网络操作。浏览器回归中的课程和回复为明确的测试夹具；真实服务连通性需要配置后在应用里测试。
 
 ## 验证与截图
+
+以下命令在仓库根目录运行。先按[开发说明](../CONTRIBUTING.md)安装 Python 依赖、Playwright 和 Chromium。原生桌面验证需要 Windows 和 WebView2。
 
 ```powershell
 cd frontend

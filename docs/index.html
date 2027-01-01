@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LGXT Assistant · 理工学堂助手 · Android 3.6.0 Beta 与历史教程</title>
-<meta name="description" content="LGXT Assistant 当前 Android Beta 入口与 v3.2.1 历史教程。Android APK 与 Windows 桌面版下载、安装、登录、仪表盘、课程星图、题目与成绩提交、导出。">
+<meta name="description" content="LGXT Assistant 当前 Android Beta 入口与 v3.2.1 历史教程。请先核对旧版安装风险及迁移步骤。旧版仪表盘、课程星图与题目导出界面仅供查阅。">
 <style>
 :root{
   --bg:#080a0d; --panel:#0f141b; --panel2:#151c25; --line:#1e2833;
@@ -66,13 +66,12 @@ footer{padding:36px 0 0;color:var(--dim);font-size:13px}
 
 <header class="hero">
   <div class="brand">LGXT::ASSISTANT</div>
-  <h1>理工学堂助手 · 旧版教程</h1>
-  <p class="sub"><strong>当前 Android 版</strong> · <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android">下载 3.6.0 Beta</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/user-guide.md">使用指南</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">升级与备份</a>。3.6.0 仍含受安全公告影响的组件，见<a href="https://github.com/styayur/LGXT-Assistant/blob/main/SECURITY.md">安全说明</a>。下方为 3.2.1 历史资料。<strong class="warn">请勿安装或继续使用 3.2.0、3.2.1 和 4.1.0-web 附带的 APK。前两件与校验清单冲突，Web 清单未列出 APK。</strong></p>
-  <p class="sub">查看课程与作业、浏览题目、提交成绩；<strong>Android 历史版</strong>与 Windows 桌面版（宇宙星链工作台）。
-     旧版界面说明仅供查阅。</p>
+  <h1>理工学堂助手 · Android 升级与旧版教程</h1>
+  <p class="sub"><strong>当前 Android 版</strong> · <a href="https://github.com/styayur/LGXT-Assistant/releases/tag/v3.6.0-android">下载 3.6.0 Beta</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/user-guide.md">使用指南</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">升级与备份</a>。3.6.0 仍含受安全公告影响的组件，见<a href="https://github.com/styayur/LGXT-Assistant/blob/main/SECURITY.md">安全说明</a>。下方为 3.2.1 历史资料。<strong class="warn">请勿安装或继续使用 3.2.0、3.2.1 和 4.1.0-web 附带的 APK。前两个版本的 APK 与校验清单不符，Web 清单未列出 APK。</strong></p>
+  <p class="sub">下列版本标记、Windows 下载和界面记录均对应 3.2.1。当前应用许可见<a href="#license">许可与声明</a>。</p>
   <div class="badges">
     <span class="badge">v3.2.1</span>
-    <span class="badge">Android 7.0+</span>
+    <span class="badge">旧 APK 请勿安装</span>
     <span class="badge">Windows 10/11</span>
     <span class="badge">GPL-3.0-or-later</span>
   </div>
@@ -88,7 +87,7 @@ footer{padding:36px 0 0;color:var(--dim);font-size:13px}
       <div class="d">双击即用</div></a>
     <a class="card" href="https://github.com/styayur/LGXT-Assistant/releases/download/v3.2.1/LGXT-Assistant-portable.zip">
       <div class="t">WINDOWS · 便携版</div><div class="n">下载 ZIP</div>
-      <div class="d">解压即用，启动更快</div></a>
+      <div class="d">完整解压后运行</div></a>
   </div>
 </header>
 
@@ -117,13 +116,10 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
   </div>
   <h3>历史界面记录</h3>
   <ol>
-    <li><strong>登录</strong>：输入理工学堂账号与密码；可勾选「记住账号密码」（保存在 App 本地存储）。
-        若长时间停在 CONNECTING，v3.2.1 会在 20 秒后提示超时，可点「取消 / 重试」。</li>
-    <li><strong>仪表盘</strong>：查看待激活、已完成作业数量与平均分，点 <code>REFRESH</code> 重新统计。</li>
-    <li><strong>课程</strong>：底部导航「课程」→ 选择科目。</li>
-    <li><strong>作业</strong>：查看状态（剩余次数 / 已完成 / 已用完）与截止时间 → 点「查看题目」。</li>
-    <li><strong>题目</strong>：查看题面与图片 → 右下输入 0–100 → 点 <code>SUBMIT</code> 提交成绩。</li>
-    <li><strong>返回</strong>：页面返回箭头或手机返回键逐级返回上一级菜单；根菜单（仪表盘/课程/设置）连按两次返回才退出。</li>
+    <li>旧版登录页曾提供本地记住账号密码的选项。请勿打开旧版 APK 输入凭据。新版不保存密码，恢复会话的条件见<a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-beta.md">Android 指南</a>。</li>
+    <li>仪表盘列出待激活与已完成的作业数、平均分，并提供刷新入口。</li>
+    <li>课程页按科目列出作业、剩余次数和截止时间。题目页曾在右下角显示成绩输入框和提交按钮。</li>
+    <li>返回键逐级返回。旧版在根菜单连按两次返回键退出。</li>
   </ol>
   <p class="warn">说明：移动端不含 Word / PDF 导出，请在 Windows 版使用导出功能。</p>
 </section>
@@ -132,7 +128,7 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
   <h2><span class="m">03 · WINDOWS</span>桌面版安装与使用</h2>
   <h3>安装</h3>
   <ul>
-    <li><strong>MSI（推荐）</strong>：双击安装（用户级、无需管理员），从开始菜单启动；
+    <li><strong>历史 MSI</strong>：双击安装（用户级、无需管理员），从开始菜单启动；
         卸载：设置 → 应用，或 <code>msiexec /x LGXT-Assistant-3.2.1-setup.msi /qn</code>。</li>
     <li><strong>单文件 EXE</strong>：如遇 SmartScreen 警示，请停止并核对发行来源。</li>
     <li><strong>便携版 ZIP</strong>：解压到普通目录后运行 <code>LGXT-Assistant-portable.exe</code>。</li>
@@ -179,7 +175,7 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
     <tr><th>现象</th><th>处理方式</th></tr>
     <tr><td>手机禁止安装</td><td>不要绕过设备的安全警示</td></tr>
     <tr><td>提示「应用未安装」</td><td>先确认独立备份，再核对版本、签名及设备兼容性</td></tr>
-    <tr><td>登录停在 CONNECTING</td><td>v3.2.1 已修复：20 秒超时提示，可取消/重试；仍失败请检查网络</td></tr>
+    <tr><td>登录停在 CONNECTING</td><td>不要在旧版 APK 重试登录，请先核对迁移指南和平台连接状态</td></tr>
     <tr><td>Windows 未知发布者</td><td>暂停运行，自签名不能独立确认发布者身份</td></tr>
     <tr><td>星图展开失败</td><td>确认网络后再次单击该恒星重试</td></tr>
     <tr><td>导出失败</td><td>检查导出目录是否可写；结果弹窗会显示原因</td></tr>
@@ -188,25 +184,8 @@ Get-AuthenticodeSignature .\LGXT-Assistant.exe | Format-List Status,SignerCertif
 
 <section id="dev">
   <h2><span class="m">07 · DEVELOP</span>开发与构建</h2>
-  <pre><code># Windows 桌面版
-pip install -r requirements.txt
-python default.pyw
-
-# 测试（CI 也运行）
-pip install -r requirements-dev.txt
-python -m pytest
-
-# Android APK（云端）
-gh workflow run android-apk.yml
-gh run download -n lgxt-android-apk
-
-# Android APK（本地，需 Flutter 3.24.x + Android SDK + JDK 17）
-pip install flet==0.25.2
-cd mobile &amp;&amp; flet build apk
-
-# Windows 打包 / MSI
-powershell -ExecutionPolicy Bypass -File packaging\build_exe.ps1
-powershell -ExecutionPolicy Bypass -File packaging\build_msi.ps1 -WixBin &lt;wix3&gt;</code></pre>
+  <p>历史 3.2.1 的依赖和打包命令已过时。当前 Windows 源码需要先构建前端，参阅<a href="https://github.com/styayur/LGXT-Assistant/blob/main/CONTRIBUTING.md">开发与测试说明</a>。</p>
+  <p>Android 使用单独的<a href="https://github.com/styayur/LGXT-Assistant/blob/main/.github/workflows/android-apk.yml">构建流程</a>。调试包和模拟数据测试包不能作为发行版安装。新版本须经过<a href="https://github.com/styayur/LGXT-Assistant/blob/main/docs/android-signing.md">签名与验收</a>。</p>
   <p>源码仓库：<a href="https://github.com/styayur/LGXT-Assistant">github.com/styayur/LGXT-Assistant</a>　·　
      项目结构：<code>default.pyw</code> / <code>ui/</code> / <code>mobile/</code> / <code>api.py</code> /
      <code>tasks.py</code> / <code>exporter.py</code> / <code>config.py</code> / <code>tests/</code> / <code>packaging/</code></p>
@@ -219,7 +198,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build_msi.ps1 -WixBin &lt;wix
 </section>
 
 <footer>
-  <p>LGXT Assistant v3.2.1 · <a href="https://github.com/styayur/LGXT-Assistant/commits/main/docs/index.html">Web 2026.12.28</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/SECURITY.md">安全说明</a> · 
+  <p>LGXT Assistant v3.2.1 · <a href="https://github.com/styayur/LGXT-Assistant/commits/main/docs/index.html">网页修订记录</a> · <a href="https://github.com/styayur/LGXT-Assistant/blob/main/SECURITY.md">安全说明</a> ·
      <a href="https://github.com/styayur/LGXT-Assistant">GitHub</a> · 
      <a href="https://github.com/styayur/LGXT-Assistant/releases">Releases</a></p>
 </footer>
