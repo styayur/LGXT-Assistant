@@ -3,7 +3,7 @@
 Current application license: **AGPL-3.0-only**, as recorded in LICENSE.
 The text below preserves historical notices and upstream MIT attribution; older GPL statements describe previous versions and do not relicense this version.
 
-New MIT editor/ProseMirror notices are in docs/third-party-editor-notices.txt and are distributed with the app. See docs/editor-decision.md for the dependency review.
+Windows Desktop and Windows Web builds include the MIT editor and ProseMirror notices from docs/third-party-editor-notices.txt. See docs/editor-decision.md for the original selection. Android uses scripts/collect_android_notices.py to extract notices from the APK.
 
 Android builds apply a one-field Flutter 3.47.9 AutofillScope privacy backport so
 the requested no-personalized-learning setting reaches Android. Flutter's
